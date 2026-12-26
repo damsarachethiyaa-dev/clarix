@@ -212,6 +212,11 @@ function upscaleArgs(settings, gpuId) {
   return args;
 }
 
+// The size each file was asked to stay under, or 0 for none.
+function limitBytes(settings) {
+  return settings.caesiumLossless ? 0 : clampInt(settings.caesiumMaxKb, 0, 102400, 0) * 1024;
+}
+
 // caesium accepts exactly one of --quality / --lossless / --max-size; passing
 // two makes it reject the whole command.
 function compressFlags(settings) {
@@ -302,7 +307,7 @@ async function upscaleStage({ items, writer, report, fail, settings, upscaylBin,
       // broken (driver, GPU, model), and carrying on would only repeat that.
       if (produced === 0) {
         throw new Error(`The upscaling engine couldn't process any images. ${reasonFrom(lastError)} ` +
-          'Try Settings → Re-detect GPUs, or choose a different GPU.');
+          'Open Settings and choose Detect graphics again, or pick another graphics card.');
       }
     }
 
@@ -428,8 +433,8 @@ async function runPipelineInner({ queue, settings }, send) {
 
   const upscaylBin = paths.getUpscaylBin();
   const caesiumBin = paths.getCaesiumBin();
-  if (doUpscale && !fs.existsSync(upscaylBin)) throw new Error('The upscaling engine is missing. Open Settings and choose Re-run Setup to install it.');
-  if (doCompress && !fs.existsSync(caesiumBin)) throw new Error('The compression tool is missing. Open Settings and choose Re-run Setup to install it.');
+  if (doUpscale && !fs.existsSync(upscaylBin)) throw new Error('The upscaling engine is missing. Open Settings and choose Run setup again.');
+  if (doCompress && !fs.existsSync(caesiumBin)) throw new Error('The compression tool is missing. Open Settings and choose Run setup again.');
 
   const upBase = paths.getUpscaledDir();
   const compBase = paths.getCompressedDir();
@@ -451,7 +456,7 @@ async function runPipelineInner({ queue, settings }, send) {
       const clash = targets.find(t => paths.isSameOrInside(input, t.base));
       if (clash) {
         throw new Error(`"${path.basename(input) || input}" is inside the ${clash.label} output folder, so Replace mode would overwrite it. ` +
-          'Switch Previous Results to "Keep all" in Settings, or pick a different output folder.');
+          'Switch Previous results to "Keep all" in Settings, or pick a different output folder.');
       }
     }
   }
@@ -528,6 +533,11 @@ async function runPipelineInner({ queue, settings }, send) {
   const afterSize = compressedItems.reduce((a, it) => a + fileSize(it.compressed), 0);
   const savedPct = beforeSize > 0 ? Math.round((beforeSize - afterSize) / beforeSize * 100) : 0;
 
+  // The compressor does its best and reports success even when a file can't get
+  // that small (PNG especially), so check rather than assume.
+  const limit = limitBytes(settings);
+  const overLimitCount = limit ? compressedItems.filter(it => fileSize(it.compressed) > limit).length : 0;
+
   report({ stage: 'complete', status: 'done', message: 'Pipeline complete.' }, items.length, items.length);
   writeLog(`Done. upscaled=${upscaledCount} compressed=${compressedCount} failed=${failures.length} saved=${savedPct}%`);
 
@@ -537,6 +547,7 @@ async function runPipelineInner({ queue, settings }, send) {
     compressedCount,
     failedCount: failures.length,
     failures,
+    overLimitCount,
     savedPct: doCompress ? savedPct : null,
     beforeSize,
     afterSize,
@@ -548,4 +559,4 @@ async function runPipelineInner({ queue, settings }, send) {
   };
 }
 
-module.exports = { upscaleArgs, compressFlags, runPipeline, cancel, pause, resume, isRunning, isPaused };
+module.exports = { limitBytes, upscaleArgs, compressFlags, runPipeline, cancel, pause, resume, isRunning, isPaused };

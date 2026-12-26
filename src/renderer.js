@@ -686,8 +686,10 @@ function wireWindowDrop() {
 }
 
 function setMode(mode) {
-  if (mode !== pipelineMode) fadeIn($('spec'), 450, 5);
+  const changed = mode !== pipelineMode;
+  if (changed) fadeIn($('spec'), 450, 5);
   pipelineMode = mode;
+  if (changed) clearPreviews();
   document.querySelectorAll('#mode-seg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
   syncSegmented($('mode-seg'));
   renderSpec();
@@ -852,7 +854,7 @@ async function scanAll() {
     return;
   }
 
-  $('btn-start').disabled = pipelineRunning;
+  $('btn-start').disabled = pipelineRunning || previewBusy;
   // Stats describe a run; a row of zeros before anything has run is just noise.
   if (!pipelineRunning) $('stats-row').classList.add('hidden');
   refreshIdleDock(true);
@@ -897,17 +899,23 @@ const PREVIEW_KEYS = ['upscaylModel', 'upscaylScale', 'upscaylFormat', 'upscaylT
   'caesiumQuality', 'caesiumFormat', 'caesiumLossless', 'caesiumKeepMeta', 'caesiumMaxKb'];
 const previews = new Map();
 let previewBusy = false;
+let previewEpoch = 0; // moves on whenever the settings behind a preview change
 
 function clearPreviews() {
+  previewEpoch++;
   if (!previews.size) return;
   previews.clear();
   if (stageSelected) showOnStage(stageSelected);
 }
 
+const LIMIT_TIP = 'JPEG or WebP gets smaller than PNG.';
+const limitText = () => $('set-caesium-max').selectedOptions[0]?.textContent || 'The limit';
+
 async function tryCurrent() {
-  if (previewBusy || pipelineRunning || !stageSelected) return;
+  if (previewBusy || pipelineRunning || startingRun || !stageSelected) return;
   const file = stageSelected;
   const button = $('stage-try');
+  const madeWith = previewEpoch;
   previewBusy = true;
   button.textContent = 'Working…';
   button.disabled = $('btn-start').disabled = true;
@@ -918,7 +926,9 @@ async function tryCurrent() {
   button.disabled = false;
   $('btn-start').disabled = !scannedImages.length;
   if (!res.success) { toast(res.error, 'error', 6000); return; }
+  if (madeWith !== previewEpoch) { toast('The settings changed while the preview was being made. Try it again.', 'info'); return; }
   previews.set(file, res);
+  if (res.overLimit) toast(`${limitText()} is too small for this one. ${LIMIT_TIP}`, 'info', 6000);
   if (stageSelected === file) showOnStage(file);
 }
 
@@ -967,6 +977,7 @@ function wireRunControls() {
 
 async function onPaste(e) {
   if (e.target.closest?.('input, textarea')) return;
+  if (pipelineRunning) { toast('Wait for the current run to finish before adding more.', 'info'); return; }
   const files = [...(e.clipboardData?.files || [])].map(f => window.clarix.getPathForFile(f)).filter(Boolean);
   if (files.length) { addPaths(files, true); return; }
   const saved = await window.clarix.pasteImage();
@@ -1251,7 +1262,7 @@ function renderRecentRuns(runs) {
 // ─── Pipeline run ───────────────────────────────────────────────────────────
 let startingRun = false;
 async function onStartPipeline() {
-  if (!queue.length || !scannedImages.length || pipelineRunning || startingRun) return;
+  if (!queue.length || !scannedImages.length || pipelineRunning || startingRun || previewBusy) return;
   // A 4× upscale can need tens of gigabytes; ask before starting one that may not fit.
   startingRun = true;
   $('btn-start').disabled = true;
@@ -1328,6 +1339,7 @@ function setRunningUI(running, paused) {
   runPaused = !!paused;
   document.body.classList.toggle('is-running', running);
   $('btn-start').disabled = running || !scannedImages.length;
+  $('stage-try').disabled = running;
   for (const id of ['btn-browse', 'btn-browse-files', 'btn-clear-queue']) $(id).disabled = running;
   document.querySelectorAll('#mode-seg .seg-btn, .queue-item-remove').forEach(b => { b.disabled = running; });
   $('btn-scan').disabled = running || !queue.length;
@@ -1374,6 +1386,7 @@ function onPipelineProgress(data) {
 
 function onPipelineDone(result) {
   lastResults = result.results || [];
+  clearPreviews(); // the real results take over
   lastRunDir = result.compressedDir || result.upscaledDir || '';
   finishRun('done', result);
   updateStats(scannedImages.length, result.upscaledCount || 0, result.compressedCount || 0, null);
@@ -1416,7 +1429,8 @@ function finishRun(kind, detail) {
     setDock('done', {
       title: `Finished ${numFmt(n)} image${n !== 1 ? 's' : ''} in ${fmtTook(result.durationMs)}`,
       meta: result.savedPct > 0 ? `Saved ${result.savedPct}%` : '',
-      sub: failed ? `${failed} couldn't be processed — details below.` : `Saved to ${folder}`,
+      sub: failed ? `${failed} couldn't be processed. Details are below.`
+        : result.overLimitCount ? `${result.overLimitCount} still over ${limitText()}. ${LIMIT_TIP}` : `Saved to ${folder}`,
       progress: 1,
     });
   } else if (kind === 'cancelled') {

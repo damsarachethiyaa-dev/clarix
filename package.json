@@ -35,8 +35,7 @@
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
-    "electron-store": "^8.2.0",
-    "extract-zip": "^2.0.1"
+    "electron-store": "^8.2.0"
   },
   "devDependencies": {
     "electron": "^44.4.5",

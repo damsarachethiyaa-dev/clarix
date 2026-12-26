@@ -10,14 +10,16 @@ const os = require('os');
 const { execFile } = require('child_process');
 const paths = require('./paths');
 const gpu = require('./gpu');
-const { upscaleArgs, compressFlags } = require('./pipeline');
+const { upscaleArgs, compressFlags, limitBytes } = require('./pipeline');
 
-const ROOT = path.join(os.tmpdir(), 'clarix-preview');
+let root = ''; // this session's folder; earlier previews stay viewable until the app closes
 let active = false;
 let counter = 0;
+let child = null;
 
 const run = (bin, args, cwd) => new Promise((resolve, reject) => {
-  execFile(bin, args, { cwd, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (err, _out, stderr) => {
+  child = execFile(bin, args, { cwd, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (err, _out, stderr) => {
+    child = null;
     if (err) reject(new Error(`${path.basename(bin)} failed. ${String(stderr).trim().split(/\r?\n/).slice(-2).join(' ').slice(-200)}`.trim()));
     else resolve();
   });
@@ -31,9 +33,8 @@ async function previewImage({ file, settings }) {
   active = true;
   try {
     const mode = settings.pipelineMode;
-    // A new folder each time, so the window never shows a cached earlier one.
-    await fs.promises.rm(ROOT, { recursive: true, force: true }).catch(() => {});
-    const dir = path.join(ROOT, `${Date.now()}-${++counter}`);
+    if (!root) root = fs.mkdtempSync(path.join(os.tmpdir(), 'clarix-preview-'));
+    const dir = path.join(root, String(++counter));
     await fs.promises.mkdir(dir, { recursive: true });
     let current = file;
 
@@ -58,7 +59,9 @@ async function previewImage({ file, settings }) {
       if (!made) throw new Error('The compressor produced no output for this image.');
       current = path.join(outDir, made);
     }
-    return { success: true, path: current, size: fs.statSync(current).size, originalSize: fs.statSync(file).size };
+    const size = fs.statSync(current).size;
+    const limit = mode === 'upscale' ? 0 : limitBytes(settings);
+    return { success: true, path: current, size, originalSize: fs.statSync(file).size, overLimit: limit > 0 && size > limit };
   } catch (err) {
     return { success: false, error: err.message };
   } finally {
@@ -66,4 +69,11 @@ async function previewImage({ file, settings }) {
   }
 }
 
-module.exports = { previewImage, isRunning };
+// On quit: stop a preview that is still being made and remove what was made.
+function dispose() {
+  try { child?.kill(); } catch {}
+  if (root) { try { fs.rmSync(root, { recursive: true, force: true }); } catch {} }
+  root = '';
+}
+
+module.exports = { previewImage, isRunning, dispose };

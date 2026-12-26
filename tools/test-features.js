@@ -24,6 +24,8 @@ const { makePng } = require('./lib/png');
 const INPUT = path.join(PROFILE, 'holiday');
 fs.mkdirSync(INPUT);
 fs.writeFileSync(path.join(INPUT, 'one.png'), makePng(640, 420, 1));
+const SECOND = path.join(PROFILE, 'noise.png');
+fs.writeFileSync(SECOND, makePng(1600, 1200, 7));
 
 require('../main.js');
 const store = require('../src/main/store');
@@ -94,13 +96,36 @@ app.whenReady().then(async () => {
     check('the preview really is 2× larger', true);
     check('still nothing in the output folders', outputsEmpty());
 
+    console.log('\npreview and results');
+    await js(`document.querySelector('#mode-seg [data-mode="compress"]').click(); null`);
+    await tryIt();
+    const first = await js(`previews.get(stageSelected).path`);
+    await js(`addPaths([${JSON.stringify(SECOND)}]); null`);
+    await waitFor(`document.querySelectorAll('#strip .strip-item').length===2`);
+    await js(`document.querySelectorAll('#strip .strip-item')[1].click(); null`);
+    await tryIt();
+    check('an earlier preview is still there after another', fs.existsSync(first) && (await js(`previews.size`)) === 2);
+
+    // Noise as PNG can't reach 100 KB; the app has to say so.
+    await pick('run-limit', '100');
+    await sleep(600);
+    await js(`document.getElementById('btn-start').click(); null`);
+    await waitFor(`document.getElementById('run-dock').dataset.state==='done'`);
+    check('the run replaces previews with real results', (await js(`previews.size`)) === 0 && (await text('stage-tag-after')) === 'After');
+    check('a missed size limit is reported', /1 still over 100 KB/.test(await text('dock-sub')), await text('dock-sub'));
+
     console.log('\npaste');
+    const before = await clipboard.readText().catch(() => '');
     const image = nativeImage.createFromBuffer(makePng(120, 90, 3));
     await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(image.toPNG())], { type: 'image/png' }) })]);
     await js(`document.body.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, clipboardData: new DataTransfer() })); null`);
-    await waitFor(`queue.length===2`, 10000);
+    await waitFor(`queue.length===3`, 10000);
     check('a pasted screenshot joins the queue', true);
-    check('it was saved as a PNG', fs.readdirSync(path.join(PROFILE, 'pasted')).length === 1);
+    await js(`document.body.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, clipboardData: new DataTransfer() })); null`);
+    await waitFor(`queue.length===4`, 10000);
+    check('pasting twice quickly keeps both', true);
+    if (before) await clipboard.writeText(before); else clipboard.clear();
+    check('it was saved as a PNG', fs.readdirSync(path.join(PROFILE, 'pasted')).length === 2);
   } catch (e) {
     failed++;
     console.log(`  FAIL  ${e.message}`);

@@ -172,6 +172,7 @@ app.whenReady().then(() => {
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 
+app.on('will-quit', () => preview.dispose());
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 
 // ── Window controls ──
@@ -263,7 +264,9 @@ ipcMain.handle('paste-image', async () => {
   const dir = path.join(app.getPath('userData'), 'pasted');
   paths.ensureDir(dir);
   const stamp = new Date().toISOString().slice(0, 19).replace('T', ' ').replace(/:/g, '-');
-  const file = path.join(dir, `Pasted ${stamp}.png`);
+  // Two pastes within a second must not overwrite each other.
+  let file = path.join(dir, `Pasted ${stamp}.png`);
+  for (let n = 2; fs.existsSync(file); n++) file = path.join(dir, `Pasted ${stamp} (${n}).png`);
   fs.writeFileSync(file, data);
   return file;
 });

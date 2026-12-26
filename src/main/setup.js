@@ -3,7 +3,7 @@
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const extractZip = require('extract-zip');
+const { execFile } = require('child_process');
 const paths = require('./paths');
 const store = require('./store');
 const { downloadFile, findFileRecursive, isValidZip, verifyChecksum } = require('./download');
@@ -79,7 +79,7 @@ async function extractAndPlace(zipPath, exeName, placeAllSiblings, binDir, sha25
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-extract-'));
   try {
-    await extractZip(zipPath, { dir: tmpDir });
+    await unzip(zipPath, tmpDir);
     try { fs.unlinkSync(zipPath); } catch {}
 
     const exePath = findFileRecursive(tmpDir, exeName);
@@ -99,6 +99,18 @@ async function extractAndPlace(zipPath, exeName, placeAllSiblings, binDir, sha25
   } finally {
     try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
   }
+}
+
+// Windows 10 and later ship tar.exe, which reads zip files and refuses entries
+// that would land outside the target folder.
+function unzip(zipPath, dir) {
+  const tar = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
+  return new Promise((resolve, reject) => {
+    execFile(tar, ['-xf', zipPath, '-C', dir], { windowsHide: true }, (err, _out, stderr) => {
+      if (err) reject(new Error(`The download couldn't be unpacked. ${String(stderr).trim().slice(-200)}`.trim()));
+      else resolve();
+    });
+  });
 }
 
 async function downloadDeps({ downloadUpscayl, downloadCaesium }, send) {
