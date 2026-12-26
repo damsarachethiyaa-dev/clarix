@@ -116,7 +116,7 @@ function onWindowClose(e) {
       buttons: ['Keep running', 'Stop and quit'],
       defaultId: 0,
       cancelId: 0,
-      title: 'PixelForge is still processing',
+      title: 'Clarix is still processing',
       message: 'A pipeline run is still in progress.',
       detail: 'Quitting now stops the run. Images already written stay on disk.',
     });
@@ -314,7 +314,7 @@ function notifyDone(result, settings) {
     if (result.compressedCount) parts.push(`compressed ${result.compressedCount}`);
     const body = (parts.join(', ') || 'Run finished') +
       (result.savedPct ? ` — saved ${result.savedPct}% space` : '');
-    const notification = new Notification({ title: 'PixelForge — Pipeline complete', body });
+    const notification = new Notification({ title: 'Clarix — Pipeline complete', body });
     const folder = result.compressedDir || result.upscaledDir;
     if (folder) notification.on('click', () => shell.openPath(folder));
     notification.show();
@@ -324,7 +324,7 @@ function notifyDone(result, settings) {
 // ── Output / shell ──
 // Everything the window can ask the OS to open passes through src/main/guard.js:
 // folders only as folders, files only if they're images or logs, and links only
-// to PixelForge's own site and repository.
+// to Clarix's own site and repository.
 const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
 const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
 
@@ -333,7 +333,7 @@ ipcMain.handle('open-folder', (_, folderPath) => {
   return shell.openPath(folderPath);
 });
 ipcMain.handle('open-file', (_, filePath) => {
-  if (!guard.isOpenableFile(filePath) || !isFile(filePath)) return 'That file can’t be opened from PixelForge.';
+  if (!guard.isOpenableFile(filePath) || !isFile(filePath)) return 'That file can’t be opened from Clarix.';
   return shell.openPath(filePath);
 });
 // Results tiles are ~130 px, but a 4× upscale is tens of megapixels; decoding
@@ -411,7 +411,7 @@ ipcMain.handle('validate-path', async (_, { kind, value, other } = {}) => {
     return { ok: false, message: "This folder doesn't exist, and neither does the folder it would go in." };
   }
   try { await fs.promises.access(v, fs.constants.W_OK); } catch {
-    return { ok: false, message: "PixelForge can't write to this folder." };
+    return { ok: false, message: "Clarix can't write to this folder." };
   }
   return { ok: true };
 });
@@ -443,7 +443,7 @@ const verifiedInstallers = new Map();
 
 async function verificationProblem(installerPath) {
   const expected = verifiedInstallers.get(installerPath);
-  if (!expected) return 'That installer wasn’t downloaded and verified by PixelForge in this session.';
+  if (!expected) return 'That installer wasn’t downloaded and verified by Clarix in this session.';
   try { if ((await sha256File(installerPath)) === expected) return null; } catch {}
   verifiedInstallers.delete(installerPath);
   try { fs.rmSync(installerPath, { force: true }); } catch {}
@@ -461,10 +461,10 @@ ipcMain.handle('download-update', async (_, { assetUrl, assetName, checksumUrl }
   }
 });
 
-// One click: the installer runs silently over this copy and starts PixelForge
+// One click: the installer runs silently over this copy and starts Clarix
 // again when it's done. The app closes itself so no file is left in use.
 ipcMain.handle('install-update', async (_, { installerPath, version } = {}) => {
-  if (pipeline.isRunning()) return { ok: false, error: 'Finish or cancel the current run first — updating closes PixelForge.' };
+  if (pipeline.isRunning()) return { ok: false, error: 'Finish or cancel the current run first — updating closes Clarix.' };
   const problem = await verificationProblem(installerPath);
   if (problem) return { ok: false, error: problem };
   try {
@@ -485,9 +485,9 @@ ipcMain.handle('install-update', async (_, { installerPath, version } = {}) => {
 // The full setup wizard — the fallback when one-click updating didn't finish.
 ipcMain.handle('run-installer', async (_, installerPath) => {
   // Only ever launch the installer this session downloaded into Downloads.
-  if (!/PixelForge-Setup.*\.exe$/i.test(String(installerPath)) ||
+  if (!/Clarix-Setup.*\.exe$/i.test(String(installerPath)) ||
       !paths.isStrictlyInside(installerPath, app.getPath('downloads'))) {
-    return { ok: false, error: 'That installer path is not one PixelForge downloaded.' };
+    return { ok: false, error: 'That installer path is not one Clarix downloaded.' };
   }
   // openPath reports failure through its return value, not by throwing — quit
   // only once the installer has actually launched.

@@ -13,7 +13,7 @@ const { app, BrowserWindow } = require('electron');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'shots', 'readme');
-const WORK = path.join(os.tmpdir(), 'pixelforge-readme');
+const WORK = path.join(os.tmpdir(), 'clarix-readme');
 const USER_DATA = path.join(WORK, 'userdata');
 const INPUT = path.join(WORK, 'samples');
 
@@ -29,12 +29,12 @@ const pkgVersion = require(path.join(ROOT, 'package.json')).version;
 app.getVersion = () => pkgVersion;
 
 const home = process.env.USERPROFILE || os.homedir();
-const binDir = path.join(process.env.APPDATA || '', 'PixelForge', 'bin');
+const binDir = path.join(process.env.APPDATA || '', 'Clarix', 'bin');
 
 // Generic names so the queue reads like real photo work rather than test files.
 const SAMPLES = {
   'landscape.png': path.join(ROOT, 'assets', 'icon.png'),
-  'portrait.png': path.join(ROOT, 'src', 'pixelfroge logo.png'),
+  'portrait.png': path.join(ROOT, 'src', 'logo.png'),
   'artwork.png': path.join(ROOT, 'assets', 'screenshots', 'dashboard.png'),
   'closeup.png': path.join(ROOT, 'assets', 'screenshots', 'settings.png'),
   'texture.png': path.join(ROOT, 'assets', 'screenshots', 'about.png'),
@@ -56,8 +56,8 @@ fs.writeFileSync(path.join(USER_DATA, 'config.json'), JSON.stringify({
     upscaylBin: path.join(binDir, 'upscayl-bin.exe'),
     caesiumBin: path.join(binDir, 'caesiumclt.exe'),
     models: '',
-    upscaled: path.join(home, 'Documents', 'PixelForge', 'upscaled'),
-    compressed: path.join(home, 'Documents', 'PixelForge', 'compressed'),
+    upscaled: path.join(home, 'Documents', 'Clarix', 'upscaled'),
+    compressed: path.join(home, 'Documents', 'Clarix', 'compressed'),
   },
 }, null, 2));
 

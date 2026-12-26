@@ -59,8 +59,8 @@ function getModelsDir() {
 
 function defaultUpscaylBin()   { return path.join(getBinDir(), 'upscayl-bin.exe'); }
 function defaultCaesiumBin()   { return path.join(getBinDir(), 'caesiumclt.exe'); }
-function defaultUpscaledDir()  { return path.join(app.getPath('documents'), 'PixelForge', 'upscaled'); }
-function defaultCompressedDir(){ return path.join(app.getPath('documents'), 'PixelForge', 'compressed'); }
+function defaultUpscaledDir()  { return path.join(app.getPath('documents'), 'Clarix', 'upscaled'); }
+function defaultCompressedDir(){ return path.join(app.getPath('documents'), 'Clarix', 'compressed'); }
 
 // A blank stored value means "use the default", never "use the current directory".
 function storedPath(key, fallback) {

@@ -28,9 +28,9 @@ fs.writeFileSync(path.join(PROFILE, 'userdata', 'config.json'), JSON.stringify({
 }));
 
 for (let i = 0; i < 6; i++) fs.writeFileSync(path.join(INPUT, `p${i}.png`), makePng(120, 80, i + 1));
-// A header claiming 60000×60000: a 4× PNG upscale of it would be ~100 TB.
+// A header claiming 600000×600000: a 4× PNG upscale of it would be ~10 PB.
 const huge = makePng(4, 4);
-huge.writeUInt32BE(60000, 16); huge.writeUInt32BE(60000, 20);
+huge.writeUInt32BE(600000, 16); huge.writeUInt32BE(600000, 20);
 fs.writeFileSync(path.join(HUGE, 'giant.png'), huge);
 
 const prompts = [];
@@ -99,7 +99,7 @@ app.whenReady().then(async () => {
     check('nothing to process, nothing needed', (await space.planSpace([path.join(PROFILE, 'nope')], settings)).needed === 0);
 
     console.log('\nstarting a run');
-    const res = await js(`window.pixelforge.checkSpace({ queue: [${JSON.stringify(INPUT)}], settings: ${JSON.stringify(settings)} })`);
+    const res = await js(`window.clarix.checkSpace({ queue: [${JSON.stringify(INPUT)}], settings: ${JSON.stringify(settings)} })`);
     check('a run that fits starts without asking', res.proceed === true && prompts.length === 0, JSON.stringify(res));
 
     await js(`addPaths([${JSON.stringify(HUGE)}]); null`);

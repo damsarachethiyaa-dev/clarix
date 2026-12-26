@@ -1,9 +1,9 @@
 {
-  "name": "pixelforge",
-  "version": "1.2.0",
-  "description": "AI-powered image upscaling and compression automation by Refora Technologies",
+  "name": "clarix",
+  "version": "1.0.0",
+  "description": "AI-powered image upscaling and compression automation by Chethiya Rathnasekara",
   "main": "main.js",
-  "author": "Refora Technologies",
+  "author": "Chethiya Rathnasekara",
   "license": "GPL-3.0-or-later",
   "scripts": {
     "start": "electron .",
@@ -44,9 +44,9 @@
     "typescript": "^5.9.3"
   },
   "build": {
-    "appId": "com.reforatech.pixelforge",
-    "productName": "PixelForge",
-    "copyright": "Copyright © 2026 Refora Technologies. All rights reserved.",
+    "appId": "com.chethiya.clarix",
+    "productName": "Clarix",
+    "copyright": "Copyright © 2026 Chethiya Rathnasekara. Based on PixelForge, © 2026 Refora Technologies. GPL-3.0-or-later.",
     "directories": {
       "output": "dist",
       "buildResources": "assets"
@@ -100,9 +100,9 @@
       "installerHeader": "build/installer-header.bmp",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "PixelForge",
+      "shortcutName": "Clarix",
       "include": "build/installer.nsh",
-      "artifactName": "PixelForge-Setup.exe"
+      "artifactName": "Clarix-Setup.exe"
     }
   }
 }

@@ -11,7 +11,7 @@ const path = require('path');
 const { app } = require('electron');
 
 const ROOT = path.join(__dirname, '..');
-const EXE = path.join(ROOT, 'dist', 'PixelForge-Setup.exe');
+const EXE = path.join(ROOT, 'dist', 'Clarix-Setup.exe');
 const SUM = EXE + '.sha256';
 
 for (const f of [EXE, SUM]) {
@@ -31,10 +31,10 @@ const check = (name, ok, detail) => {
 const expected = fs.readFileSync(SUM, 'utf8').trim();
 
 const server = http.createServer((req, res) => {
-  if (req.url === '/PixelForge-Setup.exe') {
+  if (req.url === '/Clarix-Setup.exe') {
     res.writeHead(200, { 'Content-Length': fs.statSync(EXE).size });
     fs.createReadStream(EXE).pipe(res);
-  } else if (req.url === '/PixelForge-Setup.exe.sha256') {
+  } else if (req.url === '/Clarix-Setup.exe.sha256') {
     res.end(expected);
   } else if (req.url === '/tampered.exe') {
     // One flipped byte at the front is enough to change the digest.
@@ -56,8 +56,8 @@ app.whenReady().then(async () => {
     // The genuine article
     let lastPct = 0;
     const good = await updater.downloadUpdate(
-      `${base}/PixelForge-Setup.exe`, 'PixelForge-Setup.exe',
-      `${base}/PixelForge-Setup.exe.sha256`, (p) => { lastPct = p; });
+      `${base}/Clarix-Setup.exe`, 'Clarix-Setup.exe',
+      `${base}/Clarix-Setup.exe.sha256`, (p) => { lastPct = p; });
     check('genuine installer verifies', good.verified === true);
     check('digest matches published value', good.sha256 === expected, good.sha256);
     check('size preserved', fs.statSync(good.path).size === fs.statSync(EXE).size);
@@ -67,16 +67,16 @@ app.whenReady().then(async () => {
     let threw = null;
     try {
       await updater.downloadUpdate(`${base}/tampered.exe`, 'Tampered-Setup.exe',
-        `${base}/PixelForge-Setup.exe.sha256`, () => {});
+        `${base}/Clarix-Setup.exe.sha256`, () => {});
     } catch (e) { threw = e; }
     check('tampered installer rejected', threw !== null);
     check('tampered installer deleted', !fs.existsSync(path.join(DOWNLOADS, 'Tampered-Setup.exe')));
 
     // What a v1.0.x client sees in the asset list
-    const assets = [{ name: 'PixelForge-Setup.exe' }, { name: 'PixelForge-Setup.exe.sha256' }];
+    const assets = [{ name: 'Clarix-Setup.exe' }, { name: 'Clarix-Setup.exe.sha256' }];
     const legacy = assets.find(a => /\.exe$/i.test(a.name) && /setup/i.test(a.name))
                 || assets.find(a => /\.exe$/i.test(a.name));
-    check('v1.0.x client resolves the installer', legacy.name === 'PixelForge-Setup.exe', legacy.name);
+    check('v1.0.x client resolves the installer', legacy.name === 'Clarix-Setup.exe', legacy.name);
   } catch (err) {
     failed++;
     console.log('  FAIL  unexpected —', err.message);

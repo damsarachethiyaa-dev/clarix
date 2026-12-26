@@ -13,7 +13,7 @@ const electron = require('electron'); // under plain Node this is the binary pat
 
 const CASES = [
   ['empty output path',        { paths: { upscaled: '', compressed: '   ' } }],
-  ['output on a missing drive', { paths: { upscaled: 'Q:/PixelForge/upscaled', compressed: 'Q:/PixelForge/compressed' } }],
+  ['output on a missing drive', { paths: { upscaled: 'Q:/Clarix/upscaled', compressed: 'Q:/Clarix/compressed' } }],
   ['window saved off-screen',  { app: { windowBounds: { x: -4200, y: 3100, width: 1180, height: 760, maximized: false } } }],
   ['oversized saved window',   { app: { windowBounds: { x: 0, y: 0, width: 9000, height: 7000, maximized: false } } }],
 ];

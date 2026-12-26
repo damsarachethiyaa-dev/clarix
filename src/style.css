@@ -7,7 +7,7 @@
 
 /* ─── Design Tokens — Dark (default) ────────────────────────────────────────── */
 /* Solid graphite surfaces with hairline edges, faintly cooled toward the
-   PixelForge indigo rather than tinted translucent glass. */
+   Clarix indigo rather than tinted translucent glass. */
 :root {
   --bg-0: #07070d;
   --bg-1: #0a0a12;
@@ -227,12 +227,12 @@ body {
 .nav-item.active .nav-icon, .nav-item:hover .nav-icon { opacity: 1; }
 
 .sidebar-footer { margin-top: auto; padding: 10px 4px 0; border-top: 1px solid var(--border-1); }
-.refora-pill { display: flex; align-items: center; gap: 9px; padding: 10px 11px; border-radius: var(--radius-md); background: var(--panel); border: 1px solid var(--border-1); }
-.refora-indicator { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); flex-shrink: 0; animation: breathe 3.5s ease-in-out infinite; }
+.brand-pill { display: flex; align-items: center; gap: 9px; padding: 10px 11px; border-radius: var(--radius-md); background: var(--panel); border: 1px solid var(--border-1); }
+.brand-indicator { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); flex-shrink: 0; animation: breathe 3.5s ease-in-out infinite; }
 @keyframes breathe { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
-.refora-pill-text { line-height: 1.3; min-width: 0; }
-.refora-pill-text .company { font-size: 11px; font-weight: 700; color: var(--text-2); display: block; }
-.refora-pill-text .version { font-size: 10px; color: var(--text-3); }
+.brand-pill-text { line-height: 1.3; min-width: 0; }
+.brand-pill-text .company { font-size: 11px; font-weight: 700; color: var(--text-2); display: block; }
+.brand-pill-text .version { font-size: 10px; color: var(--text-3); }
 
 /* ─── Content ───────────────────────────────────────────────────────────────── */
 #content { flex: 1; overflow-y: auto; padding: 24px 28px 34px; }

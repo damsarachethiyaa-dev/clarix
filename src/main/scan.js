@@ -30,7 +30,7 @@ async function walk(dir, rel, out, opts) {
 }
 
 // excludeDirs are skipped only when an input is a strict parent of them: adding
-// Documents recursively shouldn't sweep up PixelForge's own output folders, but
+// Documents recursively shouldn't sweep up Clarix's own output folders, but
 // adding an output folder directly is a deliberate choice and is honoured.
 async function collectInputs(inputs, { recursive = false, excludeDirs = [], withSize = false } = {}) {
   const entries = [];

@@ -15,26 +15,25 @@ const section = (name) => console.log(`\n${name}`);
 
 section('guard.isAllowedExternalUrl');
 for (const url of [
-  'https://pixelforge.reforatech.com',
-  'https://pixelforge.reforatech.com/docs?x=1#top',
-  'https://github.com/refora-technologies/pixelforge',
-  'https://github.com/refora-technologies/pixelforge/issues',
-  'https://github.com/refora-technologies/pixelforge/releases/tag/v1.2.0',
+  'https://github.com/damsarachethiyaa-dev/clarix',
+  'https://github.com/damsarachethiyaa-dev/clarix/docs?x=1#top',
+  'https://github.com/damsarachethiyaa-dev/clarix/issues',
+  'https://github.com/damsarachethiyaa-dev/clarix/releases/tag/v1.2.0',
 ]) check(`allows ${url}`, guard.isAllowedExternalUrl(url));
 for (const [why, url] of [
-  ['plain http', 'http://pixelforge.reforatech.com'],
+  ['plain http', 'http://github.com/damsarachethiyaa-dev/clarix'],
   ['another repo', 'https://github.com/someone/else'],
-  ['a look-alike repo', 'https://github.com/refora-technologies/pixelforge-evil'],
-  ['a look-alike host', 'https://pixelforge.reforatech.com.evil.io/'],
-  ['a subdomain', 'https://evil.pixelforge.reforatech.com/'],
-  ['credentials', 'https://user:pw@github.com/refora-technologies/pixelforge'],
-  ['a port', 'https://github.com:8443/refora-technologies/pixelforge'],
+  ['a look-alike repo', 'https://github.com/damsarachethiyaa-dev/clarix-evil'],
+  ['a look-alike host', 'https://github.com.evil.io/damsarachethiyaa-dev/clarix'],
+  ['a subdomain', 'https://evil.github.com/damsarachethiyaa-dev/clarix'],
+  ['credentials', 'https://user:pw@github.com/damsarachethiyaa-dev/clarix'],
+  ['a port', 'https://github.com:8443/damsarachethiyaa-dev/clarix'],
   ['file:', 'file:///C:/Windows/System32/calc.exe'],
   ['javascript:', 'javascript:alert(1)'],
   ['a UNC-ish path', '\\\\server\\share\\x.exe'],
   ['garbage', 'not a url'],
   ['nothing', undefined],
-  ['an object', { href: 'https://github.com/refora-technologies/pixelforge' }],
+  ['an object', { href: 'https://github.com/damsarachethiyaa-dev/clarix' }],
 ]) check(`refuses ${why}`, !guard.isAllowedExternalUrl(url), String(url));
 
 section('guard.isOpenableFile');

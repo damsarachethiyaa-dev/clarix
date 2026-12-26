@@ -5,8 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const { getGithubLatestRelease, downloadFile, fetchText, parseSha256, sha256File } = require('./download');
 
-const REPO_OWNER = 'refora-technologies';
-const REPO_NAME = 'pixelforge';
+const REPO_OWNER = 'damsarachethiyaa-dev';
+const REPO_NAME = 'clarix';
 
 function parseVersion(v) {
   return String(v || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -47,6 +47,10 @@ async function checkForUpdates() {
       notes: rel.body || '',
     };
   } catch (err) {
+    if (err.message === 'GitHub API HTTP 404') {
+      return { ok: true, current, latest: current, hasUpdate: false, assetUrl: '', assetName: '', checksumUrl: '',
+        htmlUrl: `https://github.com/${REPO_OWNER}/${REPO_NAME}/releases`, notes: '' };
+    }
     return { ok: false, current, error: err.message };
   }
 }
@@ -66,7 +70,7 @@ async function downloadUpdate(assetUrl, assetName, checksumUrl, onProgress) {
   try { expected = parseSha256(await fetchText(checksumUrl)); } catch {}
   if (!expected) throw new Error("The release's checksum couldn't be read, so the update can't be verified. Try again later.");
 
-  const dest = path.join(app.getPath('downloads'), assetName || 'PixelForge-Setup.exe');
+  const dest = path.join(app.getPath('downloads'), assetName || 'Clarix-Setup.exe');
   await downloadFile(assetUrl, dest, onProgress);
 
   const actual = await sha256File(dest);
@@ -79,7 +83,7 @@ async function downloadUpdate(assetUrl, assetName, checksumUrl, onProgress) {
 
 // How a verified update is installed: silently (/S), as an update over the
 // existing copy (--updated keeps shortcuts and skips first-install steps), and
-// with PixelForge started again afterwards (--force-run). One click, no wizard.
+// with Clarix started again afterwards (--force-run). One click, no wizard.
 // The installer stops a still-running copy itself, so a slow exit can't leave
 // the old executable in place.
 const SILENT_UPDATE_ARGS = Object.freeze(['/S', '--updated', '--force-run']);

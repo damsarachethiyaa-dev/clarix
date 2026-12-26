@@ -83,7 +83,7 @@ app.whenReady().then(async () => {
     await waitFor(`[...document.querySelectorAll('#gallery-grid img')].every(i => i.classList.contains('is-loaded'))`);
     const thumbs = await js(`[...document.querySelectorAll('#gallery-grid img')].map(i => ({ src: i.src.slice(0, 22), w: i.naturalWidth }))`);
     check('tiles show small thumbnails, not the full results', thumbs.length === 2 && thumbs.every(t => t.src.startsWith('data:image/png;base64,') && t.w <= 320), JSON.stringify(thumbs));
-    const refused = await js(`window.pixelforge.getThumbnail(${JSON.stringify(path.join(process.env.SystemRoot || 'C:\\Windows', 'notepad.exe'))})`);
+    const refused = await js(`window.clarix.getThumbnail(${JSON.stringify(path.join(process.env.SystemRoot || 'C:\\Windows', 'notepad.exe'))})`);
     check('thumbnails only for images', refused === null);
 
     console.log('\nfit');

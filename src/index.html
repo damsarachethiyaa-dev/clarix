@@ -7,8 +7,8 @@
        Inline styles stay allowed for style attributes; scripts never inline. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>PixelForge — Refora Technologies</title>
-  <meta name="description" content="AI-powered image upscaling and compression automation by Refora Technologies."/>
+  <title>Clarix — Chethiya Rathnasekara</title>
+  <meta name="description" content="AI-powered image upscaling and compression automation by Chethiya Rathnasekara."/>
   <link rel="stylesheet" href="style.css"/>
   <script src="boot.js"></script>
 </head>
@@ -59,10 +59,10 @@
 <div id="setup-overlay" style="display:none">
   <div class="setup-card">
     <div class="setup-head">
-      <img class="setup-logo" src="pixelfroge logo.png" alt=""/>
+      <img class="setup-logo" src="logo.png" alt=""/>
       <div>
-        <div class="setup-wordmark">PixelForge</div>
-        <div class="setup-tagline">by Refora Technologies — First-time setup</div>
+        <div class="setup-wordmark">Clarix</div>
+        <div class="setup-tagline">by Chethiya Rathnasekara — First-time setup</div>
       </div>
     </div>
 
@@ -88,7 +88,7 @@
       </div>
 
       <div id="setup-all-ok" class="hidden">
-        <button class="btn btn-primary btn-lg" id="btn-enter-app" style="width:100%">Launch PixelForge <svg width="14" height="14"><use href="#ic-arrow-right"/></svg></button>
+        <button class="btn btn-primary btn-lg" id="btn-enter-app" style="width:100%">Launch Clarix <svg width="14" height="14"><use href="#ic-arrow-right"/></svg></button>
       </div>
     </div>
 
@@ -114,7 +114,7 @@
       </div>
       <div id="dl-done-wrap" class="hidden mt-12">
         <div class="alert alert-success mb-12"><div class="alert-icon"><svg width="14" height="14"><use href="#ic-check"/></svg></div>All dependencies installed successfully.</div>
-        <button class="btn btn-primary btn-lg" id="btn-dl-enter" style="width:100%">Launch PixelForge <svg width="14" height="14"><use href="#ic-arrow-right"/></svg></button>
+        <button class="btn btn-primary btn-lg" id="btn-dl-enter" style="width:100%">Launch Clarix <svg width="14" height="14"><use href="#ic-arrow-right"/></svg></button>
       </div>
     </div>
   </div>
@@ -123,10 +123,10 @@
 <!-- ═══ MAIN APP ═══ -->
 <div id="app">
   <div id="titlebar">
-    <img class="titlebar-logo" src="pixelfroge logo.png" alt=""/>
-    <span class="titlebar-wordmark">PixelForge</span>
+    <img class="titlebar-logo" src="logo.png" alt=""/>
+    <span class="titlebar-wordmark">Clarix</span>
     <div class="titlebar-divider"></div>
-    <span class="titlebar-brand">Refora Technologies</span>
+    <span class="titlebar-brand">Chethiya Rathnasekara</span>
     <div class="titlebar-spacer"></div>
     <div class="titlebar-controls">
       <button class="tb-btn" id="btn-minimize" title="Minimize"><svg width="11" height="11"><use href="#ic-minus"/></svg></button>
@@ -138,8 +138,8 @@
   <div id="main-layout">
     <nav id="sidebar">
       <div class="sidebar-app-name">
-        <img class="sidebar-logo" src="pixelfroge logo.png" alt=""/>
-        <div><div class="wordmark">PixelForge</div><div class="tagline">Image Pipeline</div></div>
+        <img class="sidebar-logo" src="logo.png" alt=""/>
+        <div><div class="wordmark">Clarix</div><div class="tagline">Image Pipeline</div></div>
       </div>
       <div class="nav-group-label">Navigation</div>
       <div id="nav-list">
@@ -149,9 +149,9 @@
         <div class="nav-item" data-page="about" id="nav-about" role="button" tabindex="0"><svg class="nav-icon" width="15" height="15"><use href="#ic-info"/></svg> About</div>
       </div>
       <div class="sidebar-footer">
-        <div class="refora-pill">
-          <div class="refora-indicator"></div>
-          <div class="refora-pill-text"><span class="company">Refora Technologies</span><span class="version" id="sidebar-version">PixelForge</span></div>
+        <div class="brand-pill">
+          <div class="brand-indicator"></div>
+          <div class="brand-pill-text"><span class="company">Chethiya Rathnasekara</span><span class="version" id="sidebar-version">Clarix</span></div>
         </div>
       </div>
     </nav>
@@ -429,22 +429,21 @@
 
       <!-- ═══ ABOUT ═══ -->
       <div class="page" id="page-about">
-        <div class="page-header"><div class="page-header-left"><div class="page-title">About PixelForge</div><div class="page-sub">Application details and open-source attribution</div></div></div>
+        <div class="page-header"><div class="page-header-left"><div class="page-title">About Clarix</div><div class="page-sub">Application details and open-source attribution</div></div></div>
 
         <div class="card mb-12">
           <div class="card-header"><svg class="card-header-icon" width="14" height="14"><use href="#ic-info"/></svg><span class="card-header-title">About</span></div>
           <div class="about-text">
-            <strong>PixelForge</strong> automates a two-stage image pipeline: AI upscaling with the <strong>Upscayl</strong> engine, followed by smart compression with <strong>Caesium CLT</strong>. Everything runs locally — no cloud, no accounts.
+            <strong>Clarix</strong> automates a two-stage image pipeline: AI upscaling with the <strong>Upscayl</strong> engine, followed by smart compression with <strong>Caesium CLT</strong>. Everything runs locally — no cloud, no accounts.
           </div>
           <div class="about-meta">
             <div class="about-meta-item"><div class="v" id="about-version">—</div><div class="l">Version</div></div>
             <div class="about-meta-item"><div class="v">Windows</div><div class="l">Platform</div></div>
-            <div class="about-meta-item"><div class="v">MIT</div><div class="l">License</div></div>
+            <div class="about-meta-item"><div class="v">GPL-3.0</div><div class="l">License</div></div>
           </div>
           <div class="mt-12" style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-ghost btn-sm" data-link="https://pixelforge.reforatech.com"><svg width="13" height="13"><use href="#ic-external"/></svg> Website</button>
-            <button class="btn btn-ghost btn-sm" data-link="https://github.com/refora-technologies/pixelforge"><svg width="13" height="13"><use href="#ic-external"/></svg> GitHub</button>
-            <button class="btn btn-ghost btn-sm" data-link="https://github.com/refora-technologies/pixelforge/issues"><svg width="13" height="13"><use href="#ic-warn"/></svg> Report an Issue</button>
+            <button class="btn btn-ghost btn-sm" data-link="https://github.com/damsarachethiyaa-dev/clarix"><svg width="13" height="13"><use href="#ic-external"/></svg> GitHub</button>
+            <button class="btn btn-ghost btn-sm" data-link="https://github.com/damsarachethiyaa-dev/clarix/issues"><svg width="13" height="13"><use href="#ic-warn"/></svg> Report an Issue</button>
             <button class="btn btn-ghost btn-sm" id="btn-about-updates"><svg width="13" height="13"><use href="#ic-refresh"/></svg> Updates</button>
           </div>
         </div>
@@ -516,8 +515,8 @@
 <div id="update-overlay" class="update-overlay hidden" role="alertdialog" aria-live="assertive" aria-labelledby="update-overlay-title">
   <div class="update-overlay-card">
     <div class="update-overlay-spinner"><svg width="22" height="22" class="spin"><use href="#ic-refresh"/></svg></div>
-    <div class="update-overlay-title" id="update-overlay-title">Updating PixelForge to <span id="update-overlay-version"></span></div>
-    <div class="update-overlay-sub">PixelForge closes now and opens again by itself in a few seconds.</div>
+    <div class="update-overlay-title" id="update-overlay-title">Updating Clarix to <span id="update-overlay-version"></span></div>
+    <div class="update-overlay-sub">Clarix closes now and opens again by itself in a few seconds.</div>
   </div>
 </div>
 

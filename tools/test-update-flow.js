@@ -47,7 +47,7 @@ app.whenReady().then(async () => {
     console.log('\ndownloadUpdate');
 
     // 1 — verified download
-    const ok = await updater.downloadUpdate(`${base}/setup.exe`, 'PixelForge-Setup.exe', `${base}/good.sha256`, () => {});
+    const ok = await updater.downloadUpdate(`${base}/setup.exe`, 'Clarix-Setup.exe', `${base}/good.sha256`, () => {});
     check('reports verified', ok.verified === true);
     check('returns the digest', ok.sha256 === DIGEST);
     check('installer kept on disk', fs.existsSync(ok.path));
@@ -105,14 +105,14 @@ app.whenReady().then(async () => {
     const outcome = updater.pendingUpdateOutcome;
     const now = Date.now();
     const there = () => true, gone = () => false;
-    const rec = (o) => ({ from: '1.1.1', to: '1.2.0', installer: 'C:/x/PixelForge-Setup.exe', at: now - 5000, ...o });
+    const rec = (o) => ({ from: '1.1.1', to: '1.2.0', installer: 'C:/x/Clarix-Setup.exe', at: now - 5000, ...o });
     check('nothing pending → nothing to say', outcome(null, '1.2.0') === null);
     check('landed on the target → success', JSON.stringify(outcome(rec(), '1.2.0', now, there)) === JSON.stringify({ ok: true, version: '1.2.0' }));
     check('landed past the target → success', outcome(rec(), '1.3.0', now, there).ok === true);
     check('v-prefixed target still matches', outcome(rec({ to: 'v1.2.0' }), '1.2.0', now, there).ok === true);
     check('unknown target → success', outcome(rec({ to: '' }), '1.1.1', now, there).ok === true);
     const stuck = outcome(rec(), '1.1.1', now, there);
-    check('still old → failure with the installer', stuck && stuck.ok === false && stuck.to === '1.2.0' && stuck.current === '1.1.1' && stuck.installer === 'C:/x/PixelForge-Setup.exe', JSON.stringify(stuck));
+    check('still old → failure with the installer', stuck && stuck.ok === false && stuck.to === '1.2.0' && stuck.current === '1.1.1' && stuck.installer === 'C:/x/Clarix-Setup.exe', JSON.stringify(stuck));
     check('installer since deleted → offered without it', outcome(rec(), '1.1.1', now, gone).installer === '');
     check('stale record is dropped quietly', outcome(rec({ at: now - 8 * 864e5 }), '1.1.1', now, there) === null);
     check('record without a time is dropped', outcome(rec({ at: undefined }), '1.1.1', now, there) === null);

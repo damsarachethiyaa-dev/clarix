@@ -1,7 +1,7 @@
 'use strict';
 
 // Image dimensions straight from the file header — no decoding, a few KB read
-// per file — for the formats PixelForge accepts (paths.IMAGE_RE). Returns null
+// per file — for the formats Clarix accepts (paths.IMAGE_RE). Returns null
 // for anything it can't read; callers fall back to the file size.
 
 const fsp = require('fs').promises;

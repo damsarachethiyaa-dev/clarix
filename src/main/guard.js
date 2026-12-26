@@ -4,15 +4,14 @@
 //
 // The renderer can only reach the OS through these checks. Opening a file with
 // its default program will happily run an .exe, and opening a URL can go
-// anywhere — so both are narrowed to exactly what PixelForge needs. Pure
+// anywhere — so both are narrowed to exactly what Clarix needs. Pure
 // functions, so they can be tested without Electron.
 
 const path = require('path');
 
 // Host → the path everything must sit under ('/' means the whole site).
 const EXTERNAL = {
-  'pixelforge.reforatech.com': '/',
-  'github.com': '/refora-technologies/pixelforge',
+  'github.com': '/damsarachethiyaa-dev/clarix',
 };
 
 function isAllowedExternalUrl(raw) {
@@ -21,7 +20,7 @@ function isAllowedExternalUrl(raw) {
   if (url.protocol !== 'https:' || url.username || url.password || url.port) return false;
   const prefix = EXTERNAL[url.hostname];
   if (prefix === undefined) return false;
-  // "/refora-technologies/pixelforge-evil" must not pass for the repo.
+  // "/damsarachethiyaa-dev/clarix-evil" must not pass for the repo.
   return prefix === '/' || url.pathname === prefix || url.pathname.startsWith(prefix + '/');
 }
 

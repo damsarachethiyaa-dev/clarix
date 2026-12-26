@@ -310,13 +310,13 @@ async function init() {
 
   window.addEventListener('resize', () => { syncAllSegmented(); syncNavIndicator(); });
 
-  window.pixelforge.onPipelineProgress(onPipelineProgress);
-  window.pixelforge.onPipelineDone(onPipelineDone);
-  window.pixelforge.onUpdateAvailable(onUpdateAvailable);
-  window.pixelforge.onUpdateResult(onUpdateResult);
-  window.pixelforge.onMaximizedChanged(setMaximizeIcon);
+  window.clarix.onPipelineProgress(onPipelineProgress);
+  window.clarix.onPipelineDone(onPipelineDone);
+  window.clarix.onUpdateAvailable(onUpdateAvailable);
+  window.clarix.onUpdateResult(onUpdateResult);
+  window.clarix.onMaximizedChanged(setMaximizeIcon);
 
-  settings = await window.pixelforge.getSettings();
+  settings = await window.clarix.getSettings();
   applyTheme(settings.theme || 'dark');
   applyAccentColor(settings.accentColor || '#6366f1');
   pipelineMode = settings.pipelineMode || 'both';
@@ -333,9 +333,9 @@ async function init() {
 
   runSetupCheck(false);
 
-  window.pixelforge.getAppPaths().then(p => { appPaths = p; updateOutputPathDisplays(); });
-  window.pixelforge.getAppVersion().then(v => {
-    $('sidebar-version').textContent = `PixelForge v${v}`;
+  window.clarix.getAppPaths().then(p => { appPaths = p; updateOutputPathDisplays(); });
+  window.clarix.getAppVersion().then(v => {
+    $('sidebar-version').textContent = `Clarix v${v}`;
     $('about-version').textContent = `v${v}`;
     $('upd-current').textContent = `v${v}`;
   });
@@ -345,10 +345,10 @@ async function init() {
 
 // ─── Titlebar / nav ─────────────────────────────────────────────────────────
 function wireTitlebar() {
-  $('btn-minimize').addEventListener('click', () => window.pixelforge.minimize());
-  $('btn-maximize').addEventListener('click', () => window.pixelforge.maximize());
-  $('btn-close').addEventListener('click', () => window.pixelforge.close());
-  window.pixelforge.isMaximized().then(setMaximizeIcon);
+  $('btn-minimize').addEventListener('click', () => window.clarix.minimize());
+  $('btn-maximize').addEventListener('click', () => window.clarix.maximize());
+  $('btn-close').addEventListener('click', () => window.clarix.close());
+  window.clarix.isMaximized().then(setMaximizeIcon);
 }
 function setMaximizeIcon(isMax) {
   const use = $('maximize-icon');
@@ -375,7 +375,7 @@ function navigateTo(page) {
 }
 function wireExternalLinks() {
   document.querySelectorAll('[data-link]').forEach(el => {
-    el.addEventListener('click', () => window.pixelforge.openExternal(el.dataset.link));
+    el.addEventListener('click', () => window.clarix.openExternal(el.dataset.link));
   });
 }
 function wireShortcuts() {
@@ -474,7 +474,7 @@ async function loadModels(currentModel) {
   const sel = $('set-upscayl-model');
   if (!sel) return;
   try {
-    const models = await window.pixelforge.listModels();
+    const models = await window.clarix.listModels();
     sel.innerHTML = '';
     const list = models.length ? models : [{ id: 'upscayl-standard-4x', name: 'Upscayl Standard 4x (Recommended)' }];
     for (const m of list) {
@@ -495,7 +495,7 @@ async function loadGpus(currentGpu, opts) {
   const sel = $('set-upscayl-gpu');
   if (!sel) return;
   try {
-    const gpus = await window.pixelforge.listGpus(opts);
+    const gpus = await window.clarix.listGpus(opts);
     const dedicated = gpus.find(g => !g.isIntegrated);
     sel.innerHTML = '';
     const auto = document.createElement('option');
@@ -518,7 +518,7 @@ async function loadGpus(currentGpu, opts) {
 async function runSetupCheck(isManualRecheck = false) {
   if (!settings.setupDone || isManualRecheck) $('setup-overlay').style.display = 'flex';
 
-  const result = await window.pixelforge.checkSetup();
+  const result = await window.clarix.checkSetup();
   const upOk = result.upscaylOk && result.modelsOk;
   const csOk = result.caesiumOk;
   setBadge('pipeline-status-badge', (upOk && csOk) ? 'ready' : 'error', (upOk && csOk) ? 'Ready' : 'Setup Needed');
@@ -544,7 +544,7 @@ async function runSetupCheck(isManualRecheck = false) {
     if (!csOk) missing.push('Caesium CLT');
     $('setup-info-text').innerHTML =
       `<strong>Missing dependencies:</strong><br/>${missing.map(m => '&bull; ' + m).join('<br/>')}` +
-      `<br/><br/>PixelForge will download and install these automatically into its app-data folder.` +
+      `<br/><br/>Clarix will download and install these automatically into its app-data folder.` +
       `<br/><br/><span style="color:var(--text-3);font-size:11px;">Estimated download: ~25 MB (AI models are bundled)</span>`;
     $('setup-actions').style.display = 'flex';
     $('setup-all-ok').classList.add('hidden');
@@ -564,14 +564,14 @@ function showSetupOverlay(recheck) {
 }
 function hideSetupOverlay() {
   $('setup-overlay').style.display = 'none';
-  window.pixelforge.saveSettings({ setupDone: true });
-  window.pixelforge.getSettings().then(async s => {
+  window.clarix.saveSettings({ setupDone: true });
+  window.clarix.getSettings().then(async s => {
     settings = s;
     loadModels(s.upscaylModel);
     loadGpus(s.upscaylGpu);
   });
-  window.pixelforge.getAppPaths().then(p => { appPaths = p; updateOutputPathDisplays(); });
-  window.pixelforge.checkSetup().then(r => {
+  window.clarix.getAppPaths().then(p => { appPaths = p; updateOutputPathDisplays(); });
+  window.clarix.checkSetup().then(r => {
     const ok = r.upscaylOk && r.modelsOk && r.caesiumOk;
     setBadge('pipeline-status-badge', ok ? 'ready' : 'error', ok ? 'Ready' : 'Setup Needed');
   });
@@ -599,11 +599,11 @@ async function startDownload(checkResult) {
 
   // A failed download used to leave no button at all — the only way out was to
   // quit the app. Retry re-checks first, so finished parts aren't fetched twice.
-  $('btn-dl-retry').onclick = async () => startDownload(await window.pixelforge.checkSetup());
+  $('btn-dl-retry').onclick = async () => startDownload(await window.clarix.checkSetup());
   $('btn-dl-back').onclick = () => showSetupOverlay(true);
 
-  window.pixelforge.removeAllListeners('download-progress');
-  window.pixelforge.onDownloadProgress((data) => {
+  window.clarix.removeAllListeners('download-progress');
+  window.clarix.onDownloadProgress((data) => {
     if (data.stage === 'caesium') {
       $('dl-caesium-bar').style.width = (data.percent || 0) + '%';
       $('dl-caesium-pct').textContent = (data.percent || 0) + '%';
@@ -624,7 +624,7 @@ async function startDownload(checkResult) {
     }
   });
 
-  const result = await window.pixelforge.downloadDeps(down);
+  const result = await window.clarix.downloadDeps(down);
   if (!result.success) {
     $('dl-error-msg').classList.remove('hidden');
     $('dl-error-text').textContent = 'Download failed: ' + (result.error || 'Unknown error');
@@ -641,11 +641,11 @@ function wireDashboard() {
   $('btn-pause').addEventListener('click', onPause);
   $('btn-resume').addEventListener('click', onResume);
   $('btn-cancel').addEventListener('click', onCancel);
-  $('btn-open-upscaled').addEventListener('click', () => window.pixelforge.openFolder(appPaths.upscaled));
-  $('btn-open-compressed').addEventListener('click', () => window.pixelforge.openFolder(appPaths.compressed));
+  $('btn-open-upscaled').addEventListener('click', () => window.clarix.openFolder(appPaths.upscaled));
+  $('btn-open-compressed').addEventListener('click', () => window.clarix.openFolder(appPaths.compressed));
   const openRun = () => {
     const target = lastRunDir || appPaths.compressed || appPaths.upscaled;
-    if (target) window.pixelforge.openFolder(target);
+    if (target) window.clarix.openFolder(target);
   };
   $('btn-open-run').addEventListener('click', openRun);
   $('btn-dock-open').addEventListener('click', openRun);
@@ -653,7 +653,7 @@ function wireDashboard() {
   document.querySelectorAll('#mode-seg .seg-btn').forEach(b => b.addEventListener('click', () => {
     if (pipelineRunning) return;
     setMode(b.dataset.mode);
-    window.pixelforge.saveSettings({ pipelineMode: pipelineMode });
+    window.clarix.saveSettings({ pipelineMode: pipelineMode });
     refreshIdleDock(true);
   }));
 
@@ -708,12 +708,12 @@ function setOutputMode(mode) {
 
 async function onBrowse() {
   if (pipelineRunning) { toast('Wait for the current run to finish before adding more.', 'info'); return; }
-  const folders = await window.pixelforge.selectFolders();
+  const folders = await window.clarix.selectFolders();
   if (folders && folders.length) addPaths(folders, true);
 }
 async function onAddImages() {
   if (pipelineRunning) { toast('Wait for the current run to finish before adding more.', 'info'); return; }
-  const files = await window.pixelforge.selectImages();
+  const files = await window.clarix.selectImages();
   if (files && files.length) addPaths(files, true);
 }
 function onDrop(e) {
@@ -723,7 +723,7 @@ function onDrop(e) {
   const dropped = [];
   let rejected = 0;
   for (let i = 0; i < e.dataTransfer.files.length; i++) {
-    const p = window.pixelforge.getPathForFile(e.dataTransfer.files[i]);
+    const p = window.clarix.getPathForFile(e.dataTransfer.files[i]);
     if (!p) continue;
     const entry = items[i] && items[i].webkitGetAsEntry ? items[i].webkitGetAsEntry() : null;
     if (entry && entry.isDirectory) dropped.push(p);
@@ -736,7 +736,7 @@ function onDrop(e) {
 
 function persistQueue() {
   // Only remembered when the user opted in — otherwise every launch is clean.
-  window.pixelforge.saveSettings({ savedInputQueue: settings.restoreSession ? queue.slice() : [] });
+  window.clarix.saveSettings({ savedInputQueue: settings.restoreSession ? queue.slice() : [] });
 }
 function addPaths(items, doScan = true) {
   let added = 0;
@@ -835,7 +835,7 @@ async function scanAll() {
   btn.disabled = true;
   btn.classList.add('is-busy');
   $('queue-count').textContent = 'Scanning…';
-  const r = await window.pixelforge.scanInputs(queue, settings.recursive);
+  const r = await window.clarix.scanInputs(queue, settings.recursive);
   if (token !== scanToken) return;
   pathCounts = r.perPath || {};
   const all = r.images || [];
@@ -916,7 +916,7 @@ function refreshIdleDock(force = false) {
     return;
   }
   if (!scannedImages.length) {
-    setDock('empty', { title: 'No supported images found', sub: 'PixelForge works with JPG, PNG, WebP, BMP and TIFF images.', progress: 0 });
+    setDock('empty', { title: 'No supported images found', sub: 'Clarix works with JPG, PNG, WebP, BMP and TIFF images.', progress: 0 });
     return;
   }
   const n = scannedImages.length;
@@ -977,7 +977,7 @@ function renderIssues(result) {
     li.textContent = `…and ${numFmt(n - 100)} more. The log has the full list.`;
     list.appendChild(li);
   }
-  $('btn-issues-log').onclick = () => (result.logPath ? window.pixelforge.openFile(result.logPath) : window.pixelforge.openLogs());
+  $('btn-issues-log').onclick = () => (result.logPath ? window.clarix.openFile(result.logPath) : window.clarix.openLogs());
   box.classList.remove('hidden');
   $('results-card').classList.remove('hidden');
 }
@@ -989,13 +989,13 @@ const RECENT_SHOWN = 5;
 
 function wireRecentRuns() {
   $('btn-clear-history').addEventListener('click', async () => {
-    renderRecentRuns(await window.pixelforge.clearRunHistory());
+    renderRecentRuns(await window.clarix.clearRunHistory());
   });
 }
 
 async function refreshRecentRuns() {
   let runs = [];
-  try { runs = await window.pixelforge.getRunHistory(); } catch {}
+  try { runs = await window.clarix.getRunHistory(); } catch {}
   renderRecentRuns(runs);
 }
 
@@ -1054,7 +1054,7 @@ function renderRecentRuns(runs) {
     open.innerHTML = '<svg width="12" height="12"><use href="#ic-folder-open"/></svg> Open';
     open.disabled = !exists;
     open.title = exists ? dir : 'This output folder no longer exists';
-    open.addEventListener('click', () => window.pixelforge.openFolder(dir));
+    open.addEventListener('click', () => window.clarix.openFolder(dir));
 
     li.append(main, when, open);
     list.appendChild(li);
@@ -1070,7 +1070,7 @@ async function onStartPipeline() {
   $('btn-start').disabled = true;
   let space;
   try {
-    space = await window.pixelforge.checkSpace({ queue, settings: { ...settings, pipelineMode } });
+    space = await window.clarix.checkSpace({ queue, settings: { ...settings, pipelineMode } });
   } catch { space = { proceed: true }; }
   finally { startingRun = false; }
   if (!space.proceed) { $('btn-start').disabled = !scannedImages.length; return; }
@@ -1098,9 +1098,9 @@ async function onStartPipeline() {
   if (space.needed) log(`Space needed: up to about ${byteFmt(space.needed)}`);
 
   try {
-    const s = await window.pixelforge.getSettings();
+    const s = await window.clarix.getSettings();
     s.pipelineMode = pipelineMode;
-    const result = await window.pixelforge.startPipeline({ queue, settings: s });
+    const result = await window.clarix.startPipeline({ queue, settings: s });
     // pipelineRunning is still true only when no progress event reported the
     // failure first — otherwise this would surface the same error twice.
     if (result && !result.success && !result.cancelled && pipelineRunning) {
@@ -1115,21 +1115,21 @@ async function onStartPipeline() {
   }
 }
 async function onPause() {
-  await window.pixelforge.pausePipeline();
+  await window.clarix.pausePipeline();
   setRunningUI(true, true);
   setBadge('pipeline-status-badge', 'paused', 'Paused');
   log('Pausing after the current batch…', 'log-warn');
   updateRunDock(lastProgress || { stage: 'upscaling', percent: 0 });
 }
 async function onResume() {
-  await window.pixelforge.resumePipeline();
+  await window.clarix.resumePipeline();
   setRunningUI(true, false);
   setBadge('pipeline-status-badge', 'running', 'Processing…');
   log('Resumed.', 'log-hl');
   updateRunDock(lastProgress || { stage: 'upscaling', percent: 0 });
 }
 async function onCancel() {
-  await window.pixelforge.cancelPipeline();
+  await window.clarix.cancelPipeline();
   log('Cancelling…', 'log-warn');
   $('dock-title').textContent = 'Cancelling…';
 }
@@ -1320,7 +1320,7 @@ function pumpThumbs() {
     const img = thumbQueue.shift();
     if (!img.isConnected) continue;
     thumbsActive++;
-    window.pixelforge.getThumbnail(img.dataset.src)
+    window.clarix.getThumbnail(img.dataset.src)
       .catch(() => null)
       .then((url) => { if (img.isConnected) img.src = url || fileUrl(img.dataset.src); })
       .finally(() => { thumbsActive--; pumpThumbs(); });
@@ -1368,11 +1368,11 @@ function renderGallery(results) {
       `<button class="gallery-action" data-act="reveal" title="Show in folder"><svg width="14" height="14"><use href="#ic-folder-open"/></svg></button>` +
       `</div></div>`;
 
-    tile.querySelector('[data-act="open"]').addEventListener('click', (e) => { e.stopPropagation(); window.pixelforge.openFile(openTarget); });
-    tile.querySelector('[data-act="reveal"]').addEventListener('click', (e) => { e.stopPropagation(); window.pixelforge.showInFolder(openTarget); });
+    tile.querySelector('[data-act="open"]').addEventListener('click', (e) => { e.stopPropagation(); window.clarix.openFile(openTarget); });
+    tile.querySelector('[data-act="reveal"]').addEventListener('click', (e) => { e.stopPropagation(); window.clarix.showInFolder(openTarget); });
     const cmpBtn = tile.querySelector('[data-act="compare"]');
     if (cmpBtn) cmpBtn.addEventListener('click', (e) => { e.stopPropagation(); openCompare(r.original, processed, name, kind); });
-    tile.addEventListener('click', () => canCompare ? openCompare(r.original, processed, name, kind) : window.pixelforge.openFile(openTarget));
+    tile.addEventListener('click', () => canCompare ? openCompare(r.original, processed, name, kind) : window.clarix.openFile(openTarget));
     const img = tile.querySelector('img');
     img.dataset.src = thumb;
     img.addEventListener('load', () => img.classList.add('is-loaded'), { once: true });
@@ -1564,7 +1564,7 @@ function toggleCompareFullscreen(force) {
   $('compare-card').classList.toggle('is-fullscreen', cmpFullscreen);
   $('compare-expand-icon').setAttribute('href', cmpFullscreen ? '#ic-collapse' : '#ic-expand');
   $('compare-expand').title = cmpFullscreen ? 'Exit fullscreen (F)' : 'Fullscreen (F)';
-  window.pixelforge.setFullScreen(cmpFullscreen);
+  window.clarix.setFullScreen(cmpFullscreen);
 }
 
 function setCmpPos(p) {
@@ -1614,7 +1614,7 @@ function playChime() {
 // Every control saves the moment it changes. There's no Save button to forget,
 // and what the dashboard shows always matches what the next run will use.
 const checkPath = (kind, otherKey) => async (value) =>
-  window.pixelforge.validatePath({ kind, value, other: otherKey ? settings[otherKey] : undefined });
+  window.clarix.validatePath({ kind, value, other: otherKey ? settings[otherKey] : undefined });
 
 const SETTING_FIELDS = [
   { id: 'set-upscayl-model',    key: 'upscaylModel',     type: 'select' },
@@ -1705,7 +1705,7 @@ async function commitField(field) {
 
 async function saveSetting(key, value) {
   setSaveStatus('saving');
-  const res = await window.pixelforge.saveSettings({ [key]: value });
+  const res = await window.clarix.saveSettings({ [key]: value });
   if (!res || (res.rejected || []).includes(key)) { setSaveStatus('error'); return false; }
   settings = res.settings || { ...settings, [key]: value };
   setSaveStatus('saved');
@@ -1718,11 +1718,11 @@ async function afterSettingChange(key) {
   // A cleared path snaps back to the default it now resolves to.
   if (field && field.type === 'path') $(field.id).value = settings[key] || '';
   if (key === 'upscaledPath' || key === 'compressedPath') {
-    appPaths = await window.pixelforge.getAppPaths();
+    appPaths = await window.clarix.getAppPaths();
     updateOutputPathDisplays();
   }
   if (key === 'upscaylBinPath' || key === 'caesiumBinPath' || key === 'modelsPath') {
-    const r = await window.pixelforge.checkSetup();
+    const r = await window.clarix.checkSetup();
     const ok = r.upscaylOk && r.modelsOk && r.caesiumOk;
     setBadge('pipeline-status-badge', ok ? 'ready' : 'error', ok ? 'Ready' : 'Setup Needed');
     if (key === 'modelsPath') loadModels(settings.upscaylModel);
@@ -1760,7 +1760,7 @@ function wireSettings() {
   }));
 
   const browse = (btnId, fieldId, isFolder) => $(btnId).addEventListener('click', async () => {
-    const picked = isFolder ? await window.pixelforge.selectFolder() : await window.pixelforge.selectFile([{ name: 'Executable', extensions: ['exe'] }]);
+    const picked = isFolder ? await window.clarix.selectFolder() : await window.clarix.selectFile([{ name: 'Executable', extensions: ['exe'] }]);
     if (!picked) return;
     $(fieldId).value = picked;
     commitField(SETTING_FIELDS.find(f => f.id === fieldId));
@@ -1772,7 +1772,7 @@ function wireSettings() {
   browse('btn-browse-compressed', 'set-compressed-path', true);
 
   $('btn-rerun-setup').addEventListener('click', () => showSetupOverlay(true));
-  $('btn-open-logs').addEventListener('click', () => window.pixelforge.openLogs());
+  $('btn-open-logs').addEventListener('click', () => window.clarix.openLogs());
   $('btn-refresh-gpus').addEventListener('click', onRefreshGpus);
   $('btn-reset-settings').addEventListener('click', onResetSettings);
   $('btn-about-updates').addEventListener('click', () => { navigateTo('settings'); doCheckUpdates(true); });
@@ -1788,7 +1788,7 @@ async function onRefreshGpus() {
 
 async function onResetSettings() {
   if (!window.confirm('Reset all settings to their defaults?\n\nYour input queue and installed dependencies are not affected.')) return;
-  settings = await window.pixelforge.resetSettings();
+  settings = await window.clarix.resetSettings();
   applyTheme(settings.theme);
   applyAccentColor(settings.accentColor);
   setMode(settings.pipelineMode || 'both');
@@ -1796,7 +1796,7 @@ async function onResetSettings() {
   populateSettingsForm();
   await loadModels(settings.upscaylModel);
   await loadGpus(settings.upscaylGpu);
-  appPaths = await window.pixelforge.getAppPaths();
+  appPaths = await window.clarix.getAppPaths();
   updateOutputPathDisplays();
   refreshIdleDock();
   toast('Settings reset to defaults', 'success');
@@ -1835,7 +1835,7 @@ function populateSettingsForm() {
 
 // ─── Updates ────────────────────────────────────────────────────────────────
 // Check → download and verify → "Restart to update": the installer runs
-// silently over this copy and PixelForge opens again as the new version. The
+// silently over this copy and Clarix opens again as the new version. The
 // full setup wizard stays available as a fallback.
 let updateBusy = false;
 let bannerAction = null;
@@ -1863,7 +1863,7 @@ async function doCheckUpdates(showStatus) {
   const btn = $('btn-check-updates');
   const icon = btn.querySelector('svg');
   if (icon) icon.classList.add('spin');
-  const result = await window.pixelforge.checkUpdates();
+  const result = await window.clarix.checkUpdates();
   if (icon) icon.classList.remove('spin');
 
   if (!result.ok) {
@@ -1881,7 +1881,7 @@ async function doCheckUpdates(showStatus) {
 function presentUpdate(result) {
   showUpdateStatus('info', `Version ${result.latest} is available (you have ${result.current}).`);
   $('upd-download-wrap').classList.remove('hidden');
-  $('upd-asset-name').textContent = result.assetName || 'PixelForge Setup';
+  $('upd-asset-name').textContent = result.assetName || 'Clarix Setup';
   $('btn-download-update').classList.remove('hidden');
   $('btn-install-update').classList.add('hidden');
   $('btn-run-installer').classList.add('hidden');
@@ -1901,12 +1901,12 @@ async function doDownloadUpdate() {
   updateBusy = true;
   $('btn-download-update').disabled = true;
   showUpdateStatus('info', `Downloading version ${lastUpdate.latest} and checking it against its published checksum…`);
-  window.pixelforge.removeAllListeners('update-progress');
-  window.pixelforge.onUpdateProgress((d) => {
+  window.clarix.removeAllListeners('update-progress');
+  window.clarix.onUpdateProgress((d) => {
     $('upd-dl-bar').style.width = (d.percent || 0) + '%';
     $('upd-dl-pct').textContent = (d.percent || 0) + '%';
   });
-  const res = await window.pixelforge.downloadUpdate({
+  const res = await window.clarix.downloadUpdate({
     assetUrl: lastUpdate.assetUrl,
     assetName: lastUpdate.assetName,
     checksumUrl: lastUpdate.checksumUrl,
@@ -1917,7 +1917,7 @@ async function doDownloadUpdate() {
 
   lastUpdate.path = res.path;
   $('upd-dl-bar').classList.add('done');
-  showUpdateStatus('success', `Version ${lastUpdate.latest} is downloaded and verified. Restarting installs it — PixelForge closes and opens again by itself.`);
+  showUpdateStatus('success', `Version ${lastUpdate.latest} is downloaded and verified. Restarting installs it — Clarix closes and opens again by itself.`);
   $('btn-download-update').classList.add('hidden');
   $('btn-install-update').classList.remove('hidden');
   $('btn-run-installer').classList.remove('hidden');
@@ -1931,11 +1931,11 @@ function syncInstallButton() {
 }
 async function doInstallUpdate() {
   if (!lastUpdate?.path) return;
-  if (pipelineRunning) { showUpdateStatus('error', 'Finish or cancel the current run first — updating closes PixelForge.'); return; }
+  if (pipelineRunning) { showUpdateStatus('error', 'Finish or cancel the current run first — updating closes Clarix.'); return; }
   $('btn-install-update').disabled = true;
   $('update-overlay-version').textContent = `v${lastUpdate.latest}`;
   $('update-overlay').classList.remove('hidden');
-  const res = await window.pixelforge.installUpdate({ installerPath: lastUpdate.path, version: lastUpdate.latest });
+  const res = await window.clarix.installUpdate({ installerPath: lastUpdate.path, version: lastUpdate.latest });
   if (!res.ok) {
     $('update-overlay').classList.add('hidden');
     syncInstallButton();
@@ -1944,14 +1944,14 @@ async function doInstallUpdate() {
   // On success the app closes in a moment; the overlay stays up until then.
 }
 async function runInstallerWizard(installerPath) {
-  const res = await window.pixelforge.runInstaller(installerPath);
+  const res = await window.clarix.runInstaller(installerPath);
   if (res && !res.ok) showUpdateStatus('error', res.error || 'The installer could not be opened.');
 }
 function onUpdateAvailable(result) {
   lastUpdate = result;
   showBanner({
-    title: `PixelForge ${result.latest} is available`,
-    sub: `You're on v${result.current}. Updating takes one click and PixelForge reopens by itself.`,
+    title: `Clarix ${result.latest} is available`,
+    sub: `You're on v${result.current}. Updating takes one click and Clarix reopens by itself.`,
     actionLabel: 'Update',
     action: () => { navigateTo('settings'); presentUpdate(result); doDownloadUpdate(); },
   });
@@ -1959,10 +1959,10 @@ function onUpdateAvailable(result) {
 // Reported on the first launch after a one-click update.
 function onUpdateResult(r) {
   if (!r) return;
-  if (r.ok) { toast(`PixelForge is updated to v${r.version}.`, 'success', 6000); return; }
+  if (r.ok) { toast(`Clarix is updated to v${r.version}.`, 'success', 6000); return; }
   showBanner({
     title: `The update to v${r.to} didn't finish`,
-    sub: `PixelForge is still v${r.current}. ${r.installer ? 'Open the installer to finish updating.' : 'Download it again from Settings.'}`,
+    sub: `Clarix is still v${r.current}. ${r.installer ? 'Open the installer to finish updating.' : 'Download it again from Settings.'}`,
     actionLabel: r.installer ? 'Open installer' : 'Go to updates',
     action: r.installer
       ? () => { navigateTo('settings'); runInstallerWizard(r.installer); }

@@ -20,16 +20,16 @@ function check(name, condition, detail) {
 }
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-updtest-'));
-const PAYLOAD = Buffer.from('PixelForge installer payload '.repeat(500));
+const PAYLOAD = Buffer.from('Clarix installer payload '.repeat(500));
 const DIGEST = crypto.createHash('sha256').update(PAYLOAD).digest('hex');
 
 function startServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
-      if (req.url === '/PixelForge-Setup.exe') {
+      if (req.url === '/Clarix-Setup.exe') {
         res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': PAYLOAD.length });
         res.end(PAYLOAD);
-      } else if (req.url === '/PixelForge-Setup.exe.sha256') {
+      } else if (req.url === '/Clarix-Setup.exe.sha256') {
         res.writeHead(200, { 'Content-Type': 'text/plain' });
         res.end(DIGEST);
       } else if (req.url === '/bad.sha256') {
@@ -37,9 +37,9 @@ function startServer() {
         res.end('0'.repeat(64));
       } else if (req.url === '/sha256sum-style') {
         res.writeHead(200, { 'Content-Type': 'text/plain' });
-        res.end(`${DIGEST}  PixelForge-Setup.exe\n`);
+        res.end(`${DIGEST}  Clarix-Setup.exe\n`);
       } else if (req.url === '/redirect') {
-        res.writeHead(302, { Location: '/PixelForge-Setup.exe' });
+        res.writeHead(302, { Location: '/Clarix-Setup.exe' });
         res.end();
       } else if (req.url === '/stall') {
         // Sends a little, then goes silent forever.
@@ -65,7 +65,7 @@ async function main() {
   // ── checksum parsing ──
   console.log('\nparseSha256');
   check('bare digest', parseSha256(DIGEST) === DIGEST);
-  check('sha256sum layout', parseSha256(`${DIGEST}  PixelForge-Setup.exe`) === DIGEST);
+  check('sha256sum layout', parseSha256(`${DIGEST}  Clarix-Setup.exe`) === DIGEST);
   check('trailing newline', parseSha256(`${DIGEST}\n`) === DIGEST);
   check('uppercase normalised', parseSha256(DIGEST.toUpperCase()) === DIGEST);
   check('rejects short hex', parseSha256('abc123') === null);
@@ -74,8 +74,8 @@ async function main() {
 
   // ── download + hash ──
   console.log('\ndownload + hash');
-  const dest = path.join(TMP, 'PixelForge-Setup.exe');
-  await downloadFile(`${base}/PixelForge-Setup.exe`, dest, () => {});
+  const dest = path.join(TMP, 'Clarix-Setup.exe');
+  await downloadFile(`${base}/Clarix-Setup.exe`, dest, () => {});
   check('file downloaded', fs.existsSync(dest));
   check('byte-for-byte identical', fs.readFileSync(dest).equals(PAYLOAD));
   check('digest matches', (await sha256File(dest)) === DIGEST);
@@ -103,7 +103,7 @@ async function main() {
   check('accepts matching digest', await verifyChecksum(dest, DIGEST));
   check('rejects wrong digest', !(await verifyChecksum(dest, '0'.repeat(64))));
 
-  const served = parseSha256(await fetchText(`${base}/PixelForge-Setup.exe.sha256`));
+  const served = parseSha256(await fetchText(`${base}/Clarix-Setup.exe.sha256`));
   check('fetches published checksum', served === DIGEST);
   check('fetches sha256sum-style file', parseSha256(await fetchText(`${base}/sha256sum-style`)) === DIGEST);
   check('detects tampering', parseSha256(await fetchText(`${base}/bad.sha256`)) !== DIGEST);
@@ -118,23 +118,23 @@ async function main() {
   // must not steal the match.
   console.log('\nv1.0.x asset matching');
   const assets = [
-    { name: 'PixelForge-Setup.exe' },
-    { name: 'PixelForge-Setup.exe.sha256' },
+    { name: 'Clarix-Setup.exe' },
+    { name: 'Clarix-Setup.exe.sha256' },
     { name: 'Source code (zip)' },
   ];
   const legacyPick = assets.find(a => /\.exe$/i.test(a.name) && /setup/i.test(a.name))
                   || assets.find(a => /\.exe$/i.test(a.name));
-  check('old updater picks the installer', legacyPick && legacyPick.name === 'PixelForge-Setup.exe',
+  check('old updater picks the installer', legacyPick && legacyPick.name === 'Clarix-Setup.exe',
     legacyPick && legacyPick.name);
-  check('.sha256 is not mistaken for the installer', !/\.exe$/i.test('PixelForge-Setup.exe.sha256'));
+  check('.sha256 is not mistaken for the installer', !/\.exe$/i.test('Clarix-Setup.exe.sha256'));
 
   // New updater pairs installer with its checksum.
   const asset = legacyPick;
   const checksum = assets.find(a => a.name.toLowerCase() === `${asset.name.toLowerCase()}.sha256`);
-  check('new updater finds the checksum asset', checksum && checksum.name === 'PixelForge-Setup.exe.sha256');
+  check('new updater finds the checksum asset', checksum && checksum.name === 'Clarix-Setup.exe.sha256');
 
-  const noChecksum = [{ name: 'PixelForge-Setup.exe' }];
-  const missing = noChecksum.find(a => a.name.toLowerCase() === 'pixelforge-setup.exe.sha256');
+  const noChecksum = [{ name: 'Clarix-Setup.exe' }];
+  const missing = noChecksum.find(a => a.name.toLowerCase() === 'clarix-setup.exe.sha256');
   check('absent checksum degrades to undefined', missing === undefined);
 
   server.close();

@@ -14,7 +14,7 @@ const IDLE_TIMEOUT_MS = Number(process.env.PF_NET_IDLE_MS) || 30000;
 function requestWithRedirects(url, onResponse, onError, depth = 0) {
   if (depth > 8) { onError(new Error('Too many redirects')); return; }
   const protocol = url.startsWith('https') ? https : http;
-  const req = protocol.get(url, { headers: { 'User-Agent': 'PixelForge' } }, (res) => {
+  const req = protocol.get(url, { headers: { 'User-Agent': 'Clarix' } }, (res) => {
     if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
       res.resume();
       // Location may be relative — resolve it against the URL we just asked for.
@@ -100,7 +100,7 @@ function getGithubLatestRelease(owner, repo) {
       hostname: 'api.github.com',
       path: `/repos/${owner}/${repo}/releases/latest`,
       method: 'GET',
-      headers: { 'User-Agent': 'PixelForge', 'Accept': 'application/vnd.github+json' },
+      headers: { 'User-Agent': 'Clarix', 'Accept': 'application/vnd.github+json' },
     };
     const req = https.request(opts, (res) => {
       let data = '';

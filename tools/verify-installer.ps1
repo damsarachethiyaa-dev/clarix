@@ -7,7 +7,7 @@
 # is pressed via the Win32 button message, because UI Automation reports NSIS
 # controls inconsistently (sometimes as Text/Button, sometimes only as Pane).
 
-param([string]$Installer = (Join-Path $PSScriptRoot '..\dist\PixelForge-Setup.exe'))
+param([string]$Installer = (Join-Path $PSScriptRoot '..\dist\Clarix-Setup.exe'))
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type -Name Win32 -Namespace PF -MemberDefinition @'
@@ -41,7 +41,7 @@ try {
     if ($heading -and ($pages.Count -eq 0 -or $pages[-1] -ne $heading)) { $pages += $heading; Write-Output "page: $heading" }
 
     if ($heading -eq 'Ready to Install') {
-      $target = $texts | Where-Object { $_ -like '*\PixelForge*' } | Select-Object -First 1
+      $target = $texts | Where-Object { $_ -like '*\Clarix*' } | Select-Object -First 1
       break
     }
     if ($heading -eq 'Choose Installation Options') { break }

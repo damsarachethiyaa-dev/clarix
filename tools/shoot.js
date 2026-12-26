@@ -14,7 +14,7 @@ const { app, BrowserWindow } = require('electron');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'shots');
-const WORK = path.join(os.tmpdir(), 'pixelforge-shots');
+const WORK = path.join(os.tmpdir(), 'clarix-shots');
 const USER_DATA = path.join(WORK, 'userdata');
 const INPUT = path.join(WORK, 'input');
 
@@ -29,7 +29,7 @@ app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 
 // Reuses the dependencies the installed app already downloaded.
-const realBin = path.join(process.env.APPDATA || '', 'pixelforge', 'bin');
+const realBin = path.join(process.env.APPDATA || '', 'clarix', 'bin');
 for (const exe of ['upscayl-bin.exe', 'caesiumclt.exe']) {
   if (!fs.existsSync(path.join(realBin, exe))) {
     console.error(`Missing ${exe} in ${realBin} — run the app once to install dependencies.`);
@@ -41,7 +41,7 @@ if (!fs.existsSync(path.join(ROOT, 'src', 'models'))) {
   process.exit(1);
 }
 const SOURCES = [
-  path.join(ROOT, 'src', 'pixelfroge logo.png'),
+  path.join(ROOT, 'src', 'logo.png'),
   path.join(ROOT, 'assets', 'icon.png'),
   path.join(ROOT, 'assets', 'screenshots', 'dashboard.png'),
   path.join(ROOT, 'assets', 'screenshots', 'settings.png'),

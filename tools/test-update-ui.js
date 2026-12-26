@@ -26,7 +26,7 @@ app.setPath('documents', path.join(PROFILE, 'documents'));
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
 // Left behind by an earlier update that didn't take.
-const OLD_INSTALLER = path.join(DOWNLOADS, 'PixelForge-Setup-old.exe');
+const OLD_INSTALLER = path.join(DOWNLOADS, 'Clarix-Setup-old.exe');
 fs.writeFileSync(OLD_INSTALLER, 'old installer');
 fs.writeFileSync(path.join(PROFILE, 'config.json'), JSON.stringify({
   app: {
@@ -45,7 +45,7 @@ const PAYLOAD = fs.readFileSync(path.join(process.env.SystemRoot || 'C:\\Windows
 const DIGEST = crypto.createHash('sha256').update(PAYLOAD).digest('hex');
 const server = http.createServer((req, res) => {
   if (req.url === '/setup.exe') { res.writeHead(200, { 'Content-Length': PAYLOAD.length }); res.end(PAYLOAD); }
-  else if (req.url === '/setup.exe.sha256') res.end(`${DIGEST}  PixelForge-Setup-999.0.0.exe\n`);
+  else if (req.url === '/setup.exe.sha256') res.end(`${DIGEST}  Clarix-Setup-999.0.0.exe\n`);
   else { res.writeHead(404); res.end(); }
 });
 
@@ -73,7 +73,7 @@ async function waitFor(expr, timeout = 15000) {
 app.whenReady().then(async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const dest = path.join(DOWNLOADS, 'PixelForge-Setup-999.0.0.exe');
+  const dest = path.join(DOWNLOADS, 'Clarix-Setup-999.0.0.exe');
   try {
     await sleep(1200);
     await waitFor(`document.getElementById('sidebar-version').textContent.indexOf('v')>=0`);
@@ -92,7 +92,7 @@ app.whenReady().then(async () => {
 
     console.log('\nbanner → download and verify');
     await js(`onUpdateAvailable(${JSON.stringify({ ok: true, hasUpdate: true, current, latest: '999.0.0',
-      assetUrl: `${base}/setup.exe`, assetName: 'PixelForge-Setup-999.0.0.exe', checksumUrl: `${base}/setup.exe.sha256` })}); null`);
+      assetUrl: `${base}/setup.exe`, assetName: 'Clarix-Setup-999.0.0.exe', checksumUrl: `${base}/setup.exe.sha256` })}); null`);
     check('new-version banner', (await text('update-banner-title')).includes('999.0.0') && (await text('update-banner-btn-label')) === 'Update');
     await click('update-banner-btn');
     check('goes to Settings', await js(`document.getElementById('page-settings').classList.contains('active')`));
@@ -108,7 +108,7 @@ app.whenReady().then(async () => {
     await js(`setRunningUI(false); null`);
     check('and is back afterwards', !(await js(`document.getElementById('btn-install-update').disabled`)));
 
-    const unverified = await js(`window.pixelforge.installUpdate({ installerPath: ${JSON.stringify(path.join(process.env.SystemRoot || 'C:\\Windows', 'notepad.exe'))}, version: '999.0.0' })`);
+    const unverified = await js(`window.clarix.installUpdate({ installerPath: ${JSON.stringify(path.join(process.env.SystemRoot || 'C:\\Windows', 'notepad.exe'))}, version: '999.0.0' })`);
     check('an installer it did not verify is refused', !unverified.ok && /verified/.test(unverified.error), JSON.stringify(unverified));
 
     fs.appendFileSync(dest, 'x');

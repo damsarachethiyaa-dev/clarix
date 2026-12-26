@@ -21,7 +21,7 @@ fs.mkdirSync(KEPT, { recursive: true });
 fs.mkdirSync(INPUT);
 for (let i = 0; i < 3; i++) fs.writeFileSync(path.join(INPUT, `b${i}.png`), makePng(64, 48, i + 1));
 
-const CAESIUM = path.join(process.env.APPDATA || '', 'PixelForge', 'bin', 'caesiumclt.exe');
+const CAESIUM = path.join(process.env.APPDATA || '', 'Clarix', 'bin', 'caesiumclt.exe');
 const now = Date.now();
 const seeded = [
   { at: now - 5 * 60000, mode: 'both', inputs: ['Holiday', 'Wedding'], inputCount: 4, images: 120, failed: 2, savedPct: 64, durationMs: 192000, upscaledDir: path.join(OUT, 'upscaled'), compressedDir: KEPT },

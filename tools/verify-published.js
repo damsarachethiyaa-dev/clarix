@@ -1,12 +1,12 @@
 'use strict';
 
 // Checks the release that's actually live on GitHub, the way every installed
-// copy of PixelForge will see it: the updater picks the right installer, a
+// copy of Clarix will see it: the updater picks the right installer, a
 // checksum is published beside it, and the published bytes match that checksum.
 //
 //   npx electron tools/verify-published.js             reads the checksum only
 //   npx electron tools/verify-published.js --download  also downloads and hashes the installer
-//   npx electron tools/verify-published.js --local dist/PixelForge-Setup.exe
+//   npx electron tools/verify-published.js --local dist/Clarix-Setup.exe
 //                                                      and checks it's the same file as published
 //
 // Run it after publishing a release.

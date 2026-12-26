@@ -40,7 +40,7 @@ function detectUpscaylInstallation() {
   return { found: false };
 }
 
-// Only fills a gap. PixelForge's own checksum-verified engine always wins, and
+// Only fills a gap. Clarix's own checksum-verified engine always wins, and
 // a configured path is never overwritten while it still works — an Upscayl GUI
 // install is borrowed only when nothing else is available.
 function repairBinaryPaths(detected) {

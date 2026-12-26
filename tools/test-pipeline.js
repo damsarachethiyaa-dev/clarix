@@ -20,7 +20,7 @@ const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-pipeline-test-'));
 app.setPath('userData', path.join(WORK, 'userdata'));
 app.setPath('documents', path.join(WORK, 'documents'));
 
-const BIN = path.join(process.env.APPDATA || '', 'pixelforge', 'bin');
+const BIN = path.join(process.env.APPDATA || '', 'clarix', 'bin');
 const CAESIUM = path.join(BIN, 'caesiumclt.exe');
 const UPSCAYL = path.join(BIN, 'upscayl-bin.exe');
 if (!fs.existsSync(CAESIUM)) { console.error(`Missing ${CAESIUM} — run the app once to install dependencies.`); process.exit(1); }
@@ -92,7 +92,7 @@ async function compressionCases() {
     check('second run succeeds', again.success, again.error);
     check('second run replaces its own result, no "(2)" suffix', JSON.stringify(imagesIn(out)) === JSON.stringify(['a.png', 'wedding.png']), JSON.stringify(imagesIn(out)));
     check('unrelated files still survive', exists(path.join(out, 'tax-return-2025.pdf')) && exists(path.join(out, 'wedding.png')));
-    check('staging folder cleaned up', !exists(path.join(out, '.pixelforge-staging')));
+    check('staging folder cleaned up', !exists(path.join(out, '.clarix-staging')));
   }
 
   console.log('\nAn input inside the output folder is never destroyed');
@@ -129,7 +129,7 @@ async function compressionCases() {
     const lib = dir('library');
     fs.mkdirSync(path.join(lib, 'photos'));
     img(path.join(lib, 'photos'), 'new.png', 6);
-    const out = path.join(lib, 'pixelforge-out');
+    const out = path.join(lib, 'clarix-out');
     fs.mkdirSync(out);
     img(out, 'old-result.png', 7);
     useOutputs({ compressed: out });
@@ -139,9 +139,9 @@ async function compressionCases() {
     check('earlier result left alone', exists(path.join(out, 'old-result.png')));
   }
 
-  console.log('\nPre-1.2 default folder is cleaned once, other files kept');
+  console.log('\nFiles already in the default folder are never removed');
   {
-    const legacy = path.join(app.getPath('documents'), 'PixelForge', 'compressed');
+    const legacy = path.join(app.getPath('documents'), 'Clarix', 'compressed');
     fs.mkdirSync(path.join(legacy, 'old-sub'), { recursive: true });
     img(legacy, 'from-v1.png', 8);
     img(path.join(legacy, 'old-sub'), 'nested.png', 8);
@@ -150,7 +150,7 @@ async function compressionCases() {
     useOutputs({});
     const r = await run([input]);
     check('run succeeds', r.success, r.error);
-    check('old results removed', !exists(path.join(legacy, 'from-v1.png')) && !exists(path.join(legacy, 'old-sub')));
+    check('existing images kept', exists(path.join(legacy, 'from-v1.png')) && exists(path.join(legacy, 'old-sub', 'nested.png')));
     check('non-image file kept', exists(path.join(legacy, 'README.txt')));
     check('new result present', exists(path.join(legacy, 'fresh.png')));
   }
@@ -168,7 +168,7 @@ async function compressionCases() {
   console.log('\nUnreachable output folder is reported, not thrown past');
   {
     const input = dir('in-offline'); img(input, 'x.png');
-    useOutputs({ compressed: 'Q:/PixelForge-offline/compressed' });
+    useOutputs({ compressed: 'Q:/Clarix-offline/compressed' });
     const r = await run([input]);
     check('clear error', !r.success && /isn't reachable/.test(r.error || ''), r.error);
     check('input untouched', exists(path.join(input, 'x.png')));
@@ -209,7 +209,7 @@ async function compressionCases() {
     const partial = imagesIn(out).length;
     check('reports cancelled', r.cancelled === true && !r.success, JSON.stringify({ success: r.success, cancelled: r.cancelled }));
     check('stopped part-way', partial > 0 && partial < 60, partial);
-    check('staging cleaned up', !exists(path.join(out, '.pixelforge-staging')));
+    check('staging cleaned up', !exists(path.join(out, '.clarix-staging')));
     const rerun = await run([input]);
     check('next run replaces the partial results cleanly', rerun.success && imagesIn(out).length === 60 && !imagesIn(out).some(f => / \(\d+\)\./.test(f)),
       `${imagesIn(out).length} files`);

@@ -42,9 +42,9 @@ same('every listened event is sent by main', minus(listened, sentByMain));
 same('channels the renderer clears exist', minus(cleared, listened));
 
 // ── Preload API ──
-const apiBlock = preload.slice(preload.indexOf("exposeInMainWorld('pixelforge'"));
+const apiBlock = preload.slice(preload.indexOf("exposeInMainWorld('clarix'"));
 const exposed = all(apiBlock, /^\s{2}(\w+):/gm);
-const used = all(renderer, /window\.pixelforge\.(\w+)/g);
+const used = all(renderer, /window\.clarix\.(\w+)/g);
 
 console.log('\npreload API');
 same('everything the renderer calls is exposed', minus(used, exposed));

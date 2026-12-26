@@ -101,7 +101,7 @@ app.whenReady().then(async () => {
     await setField('set-upscaled-path', '');
     await sleep(800);
     const shown = await js(`document.getElementById('set-upscaled-path').value`);
-    check('clearing a path returns to the default', store.get('paths.upscaled') === undefined && /PixelForge[\\/]upscaled$/.test(shown), shown);
+    check('clearing a path returns to the default', store.get('paths.upscaled') === undefined && /Clarix[\\/]upscaled$/.test(shown), shown);
 
     await setField('set-naming', '{model}');
     await sleep(700);
@@ -113,7 +113,7 @@ app.whenReady().then(async () => {
     check('page ships a Content-Security-Policy', /script-src 'self'/.test(csp) && /default-src 'none'/.test(csp), csp);
     check('no inline scripts remain', await js(`[...document.scripts].every(s => s.src)`));
     check('pre-paint boot script loaded under the policy', await js(`[...document.scripts].some(s => s.src.endsWith('boot.js')) && localStorage.getItem('pf.theme') === 'light'`));
-    check('drop paths use webUtils (File.path is gone)', await js(`typeof window.pixelforge.getPathForFile === 'function' && window.pixelforge.getPathForFile(new File(['x'], 'a.png')) === ''`));
+    check('drop paths use webUtils (File.path is gone)', await js(`typeof window.clarix.getPathForFile === 'function' && window.clarix.getPathForFile(new File(['x'], 'a.png')) === ''`));
     check('no CSP violations while the app ran', cspViolations.length === 0, JSON.stringify(cspViolations.slice(0, 3)));
 
     console.log('\nkeyboard dropdown');

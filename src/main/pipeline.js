@@ -421,8 +421,8 @@ async function runPipelineInner({ queue, settings }, send) {
   const upBase = paths.getUpscaledDir();
   const compBase = paths.getCompressedDir();
   const targets = [];
-  if (doUpscale) targets.push({ base: upBase, label: 'upscaled', isDefault: paths.samePath(upBase, paths.defaultUpscaledDir()) });
-  if (doCompress) targets.push({ base: compBase, label: 'compressed', isDefault: paths.samePath(compBase, paths.defaultCompressedDir()) });
+  if (doUpscale) targets.push({ base: upBase, label: 'upscaled' });
+  if (doCompress) targets.push({ base: compBase, label: 'compressed' });
 
   // ── Pre-flight: refuse anything that could lose data, before touching disk ──
   for (const t of targets) {
@@ -469,7 +469,6 @@ async function runPipelineInner({ queue, settings }, send) {
   const stamp = keepRuns ? runStamp() : '';
   const writerFor = (t) => createWriter(keepRuns ? path.join(t.base, stamp) : t.base, {
     replace: !keepRuns,
-    legacyOwned: t.isDefault,
   });
   const upWriter = doUpscale ? writerFor(targets[0]) : null;
   const compWriter = doCompress ? writerFor(targets[targets.length - 1]) : null;
