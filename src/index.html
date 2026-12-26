@@ -62,7 +62,7 @@
       <img class="setup-logo" src="logo.png" alt=""/>
       <div>
         <div class="setup-wordmark">Clarix</div>
-        <div class="setup-tagline">by Chethiya Rathnasekara — First-time setup</div>
+        <div class="setup-tagline">First-time setup</div>
       </div>
     </div>
 
@@ -125,37 +125,18 @@
   <div id="titlebar">
     <img class="titlebar-logo" src="logo.png" alt=""/>
     <span class="titlebar-wordmark">Clarix</span>
-    <div class="titlebar-divider"></div>
-    <span class="titlebar-brand">Chethiya Rathnasekara</span>
+    <span class="titlebar-version" id="sidebar-version"></span>
     <div class="titlebar-spacer"></div>
-    <div class="titlebar-controls">
-      <button class="tb-btn" id="btn-minimize" title="Minimize"><svg width="11" height="11"><use href="#ic-minus"/></svg></button>
-      <button class="tb-btn" id="btn-maximize" title="Maximize"><svg width="11" height="11"><use id="maximize-icon" href="#ic-square"/></svg></button>
-      <button class="tb-btn tb-close" id="btn-close" title="Close"><svg width="11" height="11"><use href="#ic-x"/></svg></button>
-    </div>
+    <nav id="nav-list">
+        <div class="nav-indicator" id="nav-indicator"></div>
+        <div class="nav-item active" data-page="dashboard" id="nav-dashboard" role="button" tabindex="0">Enhance</div>
+        <div class="nav-item" data-page="settings" id="nav-settings" role="button" tabindex="0">Settings</div>
+        <div class="nav-item" data-page="about" id="nav-about" role="button" tabindex="0">About</div>
+    </nav>
+    <div class="titlebar-spacer"></div>
   </div>
 
   <div id="main-layout">
-    <nav id="sidebar">
-      <div class="sidebar-app-name">
-        <img class="sidebar-logo" src="logo.png" alt=""/>
-        <div><div class="wordmark">Clarix</div><div class="tagline">Image Pipeline</div></div>
-      </div>
-      <div class="nav-group-label">Navigation</div>
-      <div id="nav-list">
-        <div class="nav-indicator" id="nav-indicator"></div>
-        <div class="nav-item active" data-page="dashboard" id="nav-dashboard" role="button" tabindex="0"><svg class="nav-icon" width="15" height="15"><use href="#ic-dashboard"/></svg> Dashboard</div>
-        <div class="nav-item" data-page="settings" id="nav-settings" role="button" tabindex="0"><svg class="nav-icon" width="15" height="15"><use href="#ic-settings"/></svg> Settings</div>
-        <div class="nav-item" data-page="about" id="nav-about" role="button" tabindex="0"><svg class="nav-icon" width="15" height="15"><use href="#ic-info"/></svg> About</div>
-      </div>
-      <div class="sidebar-footer">
-        <div class="brand-pill">
-          <div class="brand-indicator"></div>
-          <div class="brand-pill-text"><span class="company">Chethiya Rathnasekara</span><span class="version" id="sidebar-version">Clarix</span></div>
-        </div>
-      </div>
-    </nav>
-
     <main id="content">
 
       <!-- Update banner -->
@@ -171,37 +152,7 @@
 
       <!-- ═══ DASHBOARD ═══ -->
       <div class="page active" id="page-dashboard">
-        <div class="page-header">
-          <div class="page-header-left"><div class="page-title">Dashboard</div><div class="page-sub">Select images, choose a mode, and run the pipeline</div></div>
-          <span class="status-badge ready" id="pipeline-status-badge">Ready</span>
-        </div>
-
-        <div class="card mb-12">
-          <div class="card-header">
-            <svg class="card-header-icon" width="14" height="14"><use href="#ic-folder"/></svg>
-            <span class="card-header-title">Input &amp; Mode</span>
-            <span class="card-header-spacer"></span>
-            <div class="segmented" id="mode-seg">
-              <button class="seg-btn active" data-mode="both">Upscale + Compress</button>
-              <button class="seg-btn" data-mode="upscale">Upscale only</button>
-              <button class="seg-btn" data-mode="compress">Compress only</button>
-            </div>
-          </div>
-          <div class="dropzone" id="dropzone" data-empty="true">
-            <div class="dz-hero">
-              <div class="dz-icon"><svg width="26" height="26"><use href="#ic-image"/></svg></div>
-              <div class="dz-title">Drop images or folders here</div>
-              <div class="dz-text">Or choose them below. Everything is processed on this PC.</div>
-            </div>
-            <div class="folder-row">
-              <div class="folder-display" id="input-path-display">No images or folder selected</div>
-              <button class="btn btn-secondary" id="btn-browse"><svg width="13" height="13"><use href="#ic-folder-open"/></svg> Folder</button>
-              <button class="btn btn-secondary" id="btn-browse-files"><svg width="13" height="13"><use href="#ic-image"/></svg> Images</button>
-            </div>
-            <div class="dz-hint">JPG · PNG · WebP · BMP · TIFF</div>
-          </div>
-        </div>
-
+        <aside class="col col-files">
         <div class="card mb-12 hidden" id="queue-card">
           <div class="card-header">
             <svg class="card-header-icon" width="14" height="14"><use href="#ic-folder"/></svg>
@@ -214,8 +165,35 @@
           <div class="queue-list" id="queue-list"></div>
         </div>
 
+          <div class="strip" id="strip" aria-label="Images"></div>
+          <p class="col-hint" id="files-hint">Images you add are listed here.</p>
+        </aside>
+
+        <section class="col col-stage">
+          <div class="dropzone" id="dropzone" data-empty="true">
+            <div class="dz-hero">
+              <div class="dz-title">Drop images or folders here</div>
+              <div class="dz-text">JPG, PNG, WebP, BMP or TIFF</div>
+            </div>
+            <div class="folder-row">
+              <div class="folder-display" id="input-path-display">No images or folder selected</div>
+              <button class="btn btn-secondary" id="btn-browse"><svg width="13" height="13"><use href="#ic-folder-open"/></svg> Add folder</button>
+              <button class="btn btn-secondary" id="btn-browse-files"><svg width="13" height="13"><use href="#ic-image"/></svg> Add images</button>
+            </div>
+                      </div>
+
+          <figure class="stage hidden" id="stage">
+            <img id="stage-after" alt="Selected picture"/>
+            <img id="stage-before" alt="" class="hidden"/>
+            <div class="stage-line hidden" id="stage-line"></div>
+            <input type="range" id="stage-range" class="hidden" min="0" max="100" value="50" aria-label="Before and after divider"/>
+            <span class="stage-tag left hidden" id="stage-tag-before">Before</span>
+            <span class="stage-tag right hidden" id="stage-tag-after">After</span>
+            <figcaption><span id="stage-name"></span><span id="stage-size"></span><button class="btn btn-ghost btn-sm hidden" id="stage-open">Zoom and compare</button></figcaption>
+          </figure>
+
         <div class="card mb-12 hidden" id="progress-card">
-          <div class="card-header"><svg class="card-header-icon" width="14" height="14"><use href="#ic-upscale"/></svg><span class="card-header-title">Pipeline Progress</span></div>
+          <div class="card-header"><svg class="card-header-icon" width="14" height="14"><use href="#ic-upscale"/></svg><span class="card-header-title">Progress</span></div>
           <div class="pipeline-stages">
             <div class="stage-block">
               <div class="stage-header"><div class="stage-title"><span class="stage-icon-wrap"><svg width="15" height="15"><use href="#ic-upscale"/></svg></span> AI Upscaling</div><span class="stage-pill pill-wait" id="badge-upscaling">Waiting</span></div>
@@ -238,10 +216,10 @@
         </div>
 
         <div class="stats-grid mb-12 hidden" id="stats-row">
-          <div class="stat-card"><div class="stat-val" id="stat-input">0</div><div class="stat-lbl">Input Images</div></div>
-          <div class="stat-card"><div class="stat-val" id="stat-upscaled">0</div><div class="stat-lbl">Upscaled</div></div>
-          <div class="stat-card"><div class="stat-val" id="stat-compressed">0</div><div class="stat-lbl">Compressed</div></div>
-          <div class="stat-card"><div class="stat-val" id="stat-saved">—</div><div class="stat-lbl">Saved by Compression</div></div>
+          <div class="stat-card"><div class="stat-val" id="stat-input">0</div><div class="stat-lbl">images</div></div>
+          <div class="stat-card"><div class="stat-val" id="stat-upscaled">0</div><div class="stat-lbl">upscaled</div></div>
+          <div class="stat-card"><div class="stat-val" id="stat-compressed">0</div><div class="stat-lbl">compressed</div></div>
+          <div class="stat-card"><div class="stat-val" id="stat-saved">—</div><div class="stat-lbl">smaller</div></div>
         </div>
 
         <div class="card mb-12 hidden" id="results-card">
@@ -249,7 +227,7 @@
             <svg class="card-header-icon" width="14" height="14"><use href="#ic-image"/></svg>
             <span class="card-header-title">Results</span>
             <span class="card-header-spacer"></span>
-            <span class="set-desc" id="results-hint">Hover a tile to compare, open, or reveal</span>
+            <span class="set-desc" id="results-hint"></span>
             <button class="btn btn-ghost btn-sm" id="btn-open-run"><svg width="12" height="12"><use href="#ic-folder-open"/></svg> Open output</button>
           </div>
           <div class="gallery-grid" id="gallery-grid"></div>
@@ -265,22 +243,6 @@
           </div>
         </div>
 
-        <div class="card" id="output-folders-card">
-          <div class="card-header"><svg class="card-header-icon" width="14" height="14"><use href="#ic-folder"/></svg><span class="card-header-title">Output Folders</span></div>
-          <div class="output-grid">
-            <div class="folder-tile" id="btn-open-upscaled">
-              <div class="folder-tile-icon"><svg width="18" height="18"><use href="#ic-upscale"/></svg></div>
-              <div class="folder-tile-info"><div class="folder-tile-name">Upscaled Images</div><div class="folder-tile-path" id="path-upscaled-display">—</div></div>
-              <span class="folder-tile-arrow"><svg width="13" height="13"><use href="#ic-arrow-right"/></svg></span>
-            </div>
-            <div class="folder-tile" id="btn-open-compressed">
-              <div class="folder-tile-icon"><svg width="18" height="18"><use href="#ic-compress"/></svg></div>
-              <div class="folder-tile-info"><div class="folder-tile-name">Compressed Images</div><div class="folder-tile-path" id="path-compressed-display">—</div></div>
-              <span class="folder-tile-arrow"><svg width="13" height="13"><use href="#ic-arrow-right"/></svg></span>
-            </div>
-          </div>
-        </div>
-
         <div class="card mt-12 hidden" id="recent-card">
           <div class="card-header">
             <svg class="card-header-icon" width="14" height="14"><use href="#ic-history"/></svg>
@@ -290,8 +252,22 @@
           </div>
           <ul class="recent-list" id="recent-list"></ul>
         </div>
+        </section>
 
-        <!-- Sticky run dock: always in view, whatever the scroll position -->
+        <aside class="col col-run">
+          <div class="run-head"><span class="run-title">Run</span><span class="status-badge ready" id="pipeline-status-badge">Ready</span></div>
+          <div class="segmented" id="mode-seg">
+            <button class="seg-btn active" data-mode="both">Both</button>
+            <button class="seg-btn" data-mode="upscale">Upscale</button>
+            <button class="seg-btn" data-mode="compress">Compress</button>
+          </div>
+          <button class="spec" id="spec" title="Change in Settings">
+            <span class="spec-row" data-spec="size"><span>Size</span><b id="spec-size"></b></span>
+            <span class="spec-row" data-spec="model"><span>Model</span><b id="spec-model"></b></span>
+            <span class="spec-row" data-spec="format"><span>Format</span><b id="spec-format"></b></span>
+            <span class="spec-row" data-spec="quality"><span>Quality</span><b id="spec-quality"></b></span>
+          </button>
+        <!-- Run controls -->
         <div class="run-dock" id="run-dock" data-state="empty">
           <div class="run-dock-panel">
             <div class="dock-info">
@@ -299,7 +275,7 @@
                 <span class="dock-title" id="dock-title">Add images to get started</span>
                 <span class="dock-meta" id="dock-meta"></span>
               </div>
-              <div class="dock-sub" id="dock-sub">Drop folders or images anywhere in this window, or use Folder and Images above.</div>
+              <div class="dock-sub" id="dock-sub">Drop folders or images anywhere in this window.</div>
               <div class="dock-progress"><div class="progress-fill" id="dock-bar" style="width:0%"></div></div>
             </div>
             <div class="dock-actions">
@@ -311,12 +287,29 @@
             </div>
           </div>
         </div>
+
+        <div class="card" id="output-folders-card">
+          <div class="card-header"><svg class="card-header-icon" width="14" height="14"><use href="#ic-folder"/></svg><span class="card-header-title">Saved to</span></div>
+          <div class="output-grid">
+            <div class="folder-tile" id="btn-open-upscaled">
+              <div class="folder-tile-icon"><svg width="18" height="18"><use href="#ic-upscale"/></svg></div>
+              <div class="folder-tile-info"><div class="folder-tile-name">Upscaled</div><div class="folder-tile-path" id="path-upscaled-display">—</div></div>
+              <span class="folder-tile-arrow"><svg width="13" height="13"><use href="#ic-arrow-right"/></svg></span>
+            </div>
+            <div class="folder-tile" id="btn-open-compressed">
+              <div class="folder-tile-icon"><svg width="18" height="18"><use href="#ic-compress"/></svg></div>
+              <div class="folder-tile-info"><div class="folder-tile-name">Compressed</div><div class="folder-tile-path" id="path-compressed-display">—</div></div>
+              <span class="folder-tile-arrow"><svg width="13" height="13"><use href="#ic-arrow-right"/></svg></span>
+            </div>
+          </div>
+        </div>
+        </aside>
       </div>
 
       <!-- ═══ SETTINGS ═══ -->
       <div class="page" id="page-settings">
         <div class="page-header">
-          <div class="page-header-left"><div class="page-title">Settings</div><div class="page-sub">Models, compression, appearance, paths, and updates</div></div>
+          <div class="page-header-left"><div class="page-title">Settings</div></div>
           <div class="save-status" id="save-status" data-state="saved" role="status" aria-live="polite"><svg width="13" height="13" aria-hidden="true"><use href="#ic-check"/></svg><span>All changes saved</span></div>
         </div>
 
@@ -332,23 +325,23 @@
                 </div>
               </div>
               <div class="set-row">
-                <div><div class="set-label">Accent Color</div><div class="set-desc">Primary accent and glow</div></div>
-                <div style="display:flex;align-items:center;gap:8px;"><input type="color" class="ctrl-color" id="set-accent-color" value="#6366f1"/><span style="font-size:11px;color:var(--text-3);font-family:var(--mono);" id="set-accent-preview">#6366f1</span></div>
+                <div><div class="set-label">Accent color</div><div class="set-desc">White keeps the black and white look</div></div>
+                <div style="display:flex;align-items:center;gap:8px;"><input type="color" class="ctrl-color" id="set-accent-color" value="#ffffff"/><span style="font-size:11px;color:var(--text-3);font-family:var(--mono);" id="set-accent-preview">#ffffff</span></div>
               </div>
               <div class="set-row">
-                <div><div class="set-label">Restore Last Session</div><div class="set-desc">Reopen with your previous input queue instead of a clean slate</div></div>
+                <div><div class="set-label">Restore last session</div><div class="set-desc">Reopen with your previous input queue instead of a clean slate</div></div>
                 <label class="toggle"><input type="checkbox" id="set-restore-session"/><span class="toggle-track"></span></label>
               </div>
               <div class="set-row">
-                <div><div class="set-label">Notify on Complete</div><div class="set-desc">Desktop notification when a run finishes</div></div>
+                <div><div class="set-label">Notify when done</div><div class="set-desc">Desktop notification when a run finishes</div></div>
                 <label class="toggle"><input type="checkbox" id="set-notify"/><span class="toggle-track"></span></label>
               </div>
               <div class="set-row">
-                <div><div class="set-label">Sound on Complete</div><div class="set-desc">Play a short chime when done</div></div>
+                <div><div class="set-label">Sound when done</div><div class="set-desc">Play a short chime when done</div></div>
                 <label class="toggle"><input type="checkbox" id="set-sound"/><span class="toggle-track"></span></label>
               </div>
               <div class="set-row">
-                <div><div class="set-label">Warn Before Quitting</div><div class="set-desc">Ask for confirmation if a run is still going</div></div>
+                <div><div class="set-label">Warn before quitting</div><div class="set-desc">Ask for confirmation if a run is still going</div></div>
                 <label class="toggle"><input type="checkbox" id="set-confirm-exit"/><span class="toggle-track"></span></label>
               </div>
             </div>
@@ -356,46 +349,46 @@
             <div class="card mb-12">
               <div class="settings-section-title">Output</div>
               <div class="set-row">
-                <div><div class="set-label">Previous Results</div><div class="set-desc" id="output-mode-desc">Each run replaces the last one</div></div>
+                <div><div class="set-label">Previous results</div><div class="set-desc" id="output-mode-desc">Each run replaces the last one</div></div>
                 <div class="segmented" id="output-mode-seg">
                   <button class="seg-btn active" data-outmode="replace">Replace</button>
                   <button class="seg-btn" data-outmode="keep">Keep all</button>
                 </div>
               </div>
               <div class="set-row">
-                <div><div class="set-label">Scan Subfolders</div><div class="set-desc">Process nested folders, preserving structure</div></div>
+                <div><div class="set-label">Include subfolders</div><div class="set-desc">Process nested folders, preserving structure</div></div>
                 <label class="toggle"><input type="checkbox" id="set-recursive"/><span class="toggle-track"></span></label>
               </div>
               <div class="set-row">
-                <div><div class="set-label">Output Naming</div><div class="set-desc">Tokens: {name} {model} {scale} {index}</div></div>
+                <div><div class="set-label">File names</div><div class="set-desc">Tokens: {name} {model} {scale} {index}</div></div>
                 <input class="ctrl-input" id="set-naming" type="text" placeholder="{name}" style="min-width:180px"/>
               </div>
             </div>
 
             <div class="card mb-12">
               <div class="settings-section-title">Upscayl</div>
-              <div class="set-row"><div><div class="set-label">AI Model</div><div class="set-desc">Detected from your models folder</div></div><select class="ctrl-select" id="set-upscayl-model"><option>Loading...</option></select></div>
-              <div class="set-row"><div><div class="set-label">Scale Factor</div><div class="set-desc">Upscaling magnification</div></div><select class="ctrl-select" id="set-upscayl-scale"><option value="2">2× Faster</option><option value="4" selected>4× Maximum Detail</option></select></div>
-              <div class="set-row"><div><div class="set-label">Output Format</div><div class="set-desc">Format for upscaled images</div></div><select class="ctrl-select" id="set-upscayl-format"><option value="png" selected>PNG — Lossless</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></div>
-              <div class="set-row"><div><div class="set-label">GPU Device</div><div class="set-desc">Which GPU runs AI inference</div></div><select class="ctrl-select" id="set-upscayl-gpu" style="min-width:200px"><option value="auto">Auto-detect (Recommended)</option></select></div>
-              <div class="set-row"><div><div class="set-label">Tile Size</div><div class="set-desc">For large images — 0 = auto</div></div><input class="ctrl-input ctrl-input-sm" id="set-upscayl-tile" type="number" min="0" max="512" step="32" value="0"/></div>
-              <div class="set-row"><div><div class="set-label">TTA Mode</div><div class="set-desc">Better quality, much slower</div></div><label class="toggle"><input type="checkbox" id="set-upscayl-tta"/><span class="toggle-track"></span></label></div>
+              <div class="set-row"><div><div class="set-label">Model</div><div class="set-desc">Detected from your models folder</div></div><select class="ctrl-select" id="set-upscayl-model"><option>Loading...</option></select></div>
+              <div class="set-row"><div><div class="set-label">Scale</div><div class="set-desc">Upscaling magnification</div></div><select class="ctrl-select" id="set-upscayl-scale"><option value="2">2× (faster)</option><option value="4" selected>4× (most detail)</option></select></div>
+              <div class="set-row"><div><div class="set-label">Format</div><div class="set-desc">Format for upscaled images</div></div><select class="ctrl-select" id="set-upscayl-format"><option value="png" selected>PNG (lossless)</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></div>
+              <div class="set-row"><div><div class="set-label">Graphics card</div><div class="set-desc">Which GPU runs AI inference</div></div><select class="ctrl-select" id="set-upscayl-gpu" style="min-width:200px"><option value="auto">Auto-detect (Recommended)</option></select></div>
+              <div class="set-row"><div><div class="set-label">Tile size</div><div class="set-desc">For large images (0 = automatic)</div></div><input class="ctrl-input ctrl-input-sm" id="set-upscayl-tile" type="number" min="0" max="512" step="32" value="0"/></div>
+              <div class="set-row"><div><div class="set-label">TTA mode</div><div class="set-desc">Better quality, much slower</div></div><label class="toggle"><input type="checkbox" id="set-upscayl-tta"/><span class="toggle-track"></span></label></div>
             </div>
 
             <div class="card">
               <div class="settings-section-title">Compression</div>
-              <div class="set-row"><div><div class="set-label">Quality</div><div class="set-desc">1 min · 100 original</div></div><div class="slider-group"><input type="range" class="ctrl-range" id="set-caesium-quality" min="1" max="100" value="82"/><span class="range-val" id="set-caesium-quality-val">82</span></div></div>
-              <div class="set-row"><div><div class="set-label">Output Format</div><div class="set-desc">Format after compression</div></div><select class="ctrl-select" id="set-caesium-format"><option value="same">Keep Original</option><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option></select></div>
-              <div class="set-row"><div><div class="set-label">Lossless Mode</div><div class="set-desc">No quality loss — ignores slider</div></div><label class="toggle"><input type="checkbox" id="set-caesium-lossless"/><span class="toggle-track"></span></label></div>
-              <div class="set-row"><div><div class="set-label">Keep Metadata</div><div class="set-desc">Preserve EXIF and IPTC</div></div><label class="toggle"><input type="checkbox" id="set-caesium-meta"/><span class="toggle-track"></span></label></div>
+              <div class="set-row"><div><div class="set-label">Quality</div><div class="set-desc">Higher keeps more detail</div></div><div class="slider-group"><input type="range" class="ctrl-range" id="set-caesium-quality" min="1" max="100" value="82"/><span class="range-val" id="set-caesium-quality-val">82</span></div></div>
+              <div class="set-row"><div><div class="set-label">Format</div><div class="set-desc">Format after compression</div></div><select class="ctrl-select" id="set-caesium-format"><option value="same">Keep Original</option><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option></select></div>
+              <div class="set-row"><div><div class="set-label">Lossless</div><div class="set-desc">No quality loss — ignores slider</div></div><label class="toggle"><input type="checkbox" id="set-caesium-lossless"/><span class="toggle-track"></span></label></div>
+              <div class="set-row"><div><div class="set-label">Keep metadata</div><div class="set-desc">Preserve EXIF and IPTC</div></div><label class="toggle"><input type="checkbox" id="set-caesium-meta"/><span class="toggle-track"></span></label></div>
             </div>
           </div>
 
           <div>
             <div class="card mb-12">
               <div class="settings-section-title">Updates</div>
-              <div class="set-row"><div><div class="set-label">Current Version</div><div class="set-desc" id="upd-current">—</div></div><button class="btn btn-ghost btn-sm" id="btn-check-updates"><svg width="13" height="13"><use href="#ic-refresh"/></svg> Check Now</button></div>
-              <div class="set-row"><div><div class="set-label">Auto-check on Startup</div><div class="set-desc">Look for new releases when the app opens</div></div><label class="toggle"><input type="checkbox" id="set-autoupdate"/><span class="toggle-track"></span></label></div>
+              <div class="set-row"><div><div class="set-label">Current version</div><div class="set-desc" id="upd-current">—</div></div><button class="btn btn-ghost btn-sm" id="btn-check-updates"><svg width="13" height="13"><use href="#ic-refresh"/></svg> Check now</button></div>
+              <div class="set-row"><div><div class="set-label">Check at startup</div><div class="set-desc">Look for new releases when the app opens</div></div><label class="toggle"><input type="checkbox" id="set-autoupdate"/><span class="toggle-track"></span></label></div>
               <div id="upd-status-wrap" class="mt-12 hidden">
                 <div class="alert alert-info" id="upd-status"><div class="alert-icon"><svg width="14" height="14"><use href="#ic-info"/></svg></div><span id="upd-status-text"></span></div>
                 <div id="upd-download-wrap" class="hidden mt-12">
@@ -413,14 +406,14 @@
               <div class="settings-section-title">Paths</div>
               <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">upscayl-bin.exe</div><div class="set-desc">Upscayl engine binary</div></div><div class="path-field"><input class="ctrl-input" id="set-upscayl-bin-path" type="text" placeholder="Auto-detected"/><button class="btn btn-ghost btn-sm" id="btn-browse-upscayl-bin">Browse</button></div></div>
               <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">caesiumclt.exe</div><div class="set-desc">Caesium CLI binary</div></div><div class="path-field"><input class="ctrl-input" id="set-caesium-bin-path" type="text" placeholder="Auto-detected"/><button class="btn btn-ghost btn-sm" id="btn-browse-caesium-bin">Browse</button></div></div>
-              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">AI Models Folder</div><div class="set-desc">.bin and .param files (overrides bundled)</div></div><div class="path-field"><input class="ctrl-input" id="set-models-path" type="text" placeholder="Auto-detected"/><button class="btn btn-ghost btn-sm" id="btn-browse-models">Browse</button></div></div>
-              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">Upscaled Output</div><div class="set-desc">Where upscaled images are saved</div></div><div class="path-field"><input class="ctrl-input" id="set-upscaled-path" type="text"/><button class="btn btn-ghost btn-sm" id="btn-browse-upscaled">Browse</button></div></div>
-              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">Compressed Output</div><div class="set-desc">Where compressed images are saved</div></div><div class="path-field"><input class="ctrl-input" id="set-compressed-path" type="text"/><button class="btn btn-ghost btn-sm" id="btn-browse-compressed">Browse</button></div></div>
+              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">Models folder</div><div class="set-desc">.bin and .param files (overrides bundled)</div></div><div class="path-field"><input class="ctrl-input" id="set-models-path" type="text" placeholder="Auto-detected"/><button class="btn btn-ghost btn-sm" id="btn-browse-models">Browse</button></div></div>
+              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">Upscaled folder</div><div class="set-desc">Where upscaled images are saved</div></div><div class="path-field"><input class="ctrl-input" id="set-upscaled-path" type="text"/><button class="btn btn-ghost btn-sm" id="btn-browse-upscaled">Browse</button></div></div>
+              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">Compressed folder</div><div class="set-desc">Where compressed images are saved</div></div><div class="path-field"><input class="ctrl-input" id="set-compressed-path" type="text"/><button class="btn btn-ghost btn-sm" id="btn-browse-compressed">Browse</button></div></div>
               <div class="mt-12" style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn btn-ghost btn-sm" id="btn-rerun-setup"><svg width="12" height="12"><use href="#ic-download"/></svg> Re-run Setup</button>
-                <button class="btn btn-ghost btn-sm" id="btn-open-logs"><svg width="12" height="12"><use href="#ic-folder-open"/></svg> Open Logs</button>
-                <button class="btn btn-ghost btn-sm" id="btn-refresh-gpus"><svg width="12" height="12"><use href="#ic-refresh"/></svg> Re-detect GPUs</button>
-                <button class="btn btn-ghost btn-sm" id="btn-reset-settings"><svg width="12" height="12"><use href="#ic-refresh"/></svg> Reset to Defaults</button>
+                <button class="btn btn-ghost btn-sm" id="btn-rerun-setup"><svg width="12" height="12"><use href="#ic-download"/></svg> Run setup again</button>
+                <button class="btn btn-ghost btn-sm" id="btn-open-logs"><svg width="12" height="12"><use href="#ic-folder-open"/></svg> Open logs</button>
+                <button class="btn btn-ghost btn-sm" id="btn-refresh-gpus"><svg width="12" height="12"><use href="#ic-refresh"/></svg> Detect graphics again</button>
+                <button class="btn btn-ghost btn-sm" id="btn-reset-settings"><svg width="12" height="12"><use href="#ic-refresh"/></svg> Reset to defaults</button>
               </div>
             </div>
           </div>
@@ -429,13 +422,11 @@
 
       <!-- ═══ ABOUT ═══ -->
       <div class="page" id="page-about">
-        <div class="page-header"><div class="page-header-left"><div class="page-title">About Clarix</div><div class="page-sub">Application details and open-source attribution</div></div></div>
+        <div class="page-header"><div class="page-header-left"><div class="page-title">About Clarix</div></div></div>
 
         <div class="card mb-12">
           <div class="card-header"><svg class="card-header-icon" width="14" height="14"><use href="#ic-info"/></svg><span class="card-header-title">About</span></div>
-          <div class="about-text">
-            <strong>Clarix</strong> automates a two-stage image pipeline: AI upscaling with the <strong>Upscayl</strong> engine, followed by smart compression with <strong>Caesium CLT</strong>. Everything runs locally — no cloud, no accounts.
-          </div>
+          <div class="about-text"><strong>Clarix</strong> makes images larger with Upscayl and smaller on disk with Caesium. It all happens on your PC.</div>
           <div class="about-meta">
             <div class="about-meta-item"><div class="v" id="about-version">—</div><div class="l">Version</div></div>
             <div class="about-meta-item"><div class="v">Windows</div><div class="l">Platform</div></div>
@@ -443,13 +434,13 @@
           </div>
           <div class="mt-12" style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-ghost btn-sm" data-link="https://github.com/damsarachethiyaa-dev/clarix"><svg width="13" height="13"><use href="#ic-external"/></svg> GitHub</button>
-            <button class="btn btn-ghost btn-sm" data-link="https://github.com/damsarachethiyaa-dev/clarix/issues"><svg width="13" height="13"><use href="#ic-warn"/></svg> Report an Issue</button>
+            <button class="btn btn-ghost btn-sm" data-link="https://github.com/damsarachethiyaa-dev/clarix/issues"><svg width="13" height="13"><use href="#ic-warn"/></svg> Report an issue</button>
             <button class="btn btn-ghost btn-sm" id="btn-about-updates"><svg width="13" height="13"><use href="#ic-refresh"/></svg> Updates</button>
           </div>
         </div>
 
         <div class="card mb-12">
-          <div class="card-header"><svg class="card-header-icon" width="14" height="14"><use href="#ic-scan"/></svg><span class="card-header-title">Keyboard Shortcuts</span></div>
+          <div class="card-header"><svg class="card-header-icon" width="14" height="14"><use href="#ic-scan"/></svg><span class="card-header-title">Keyboard shortcuts</span></div>
           <table class="stack-table">
             <tr><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td><td>Add a folder to the queue</td><td></td></tr>
             <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd></td><td>Add individual images</td><td></td></tr>
@@ -463,7 +454,7 @@
         </div>
 
         <div class="card">
-          <div class="card-header"><svg class="card-header-icon" width="14" height="14"><use href="#ic-compress"/></svg><span class="card-header-title">Open-Source Stack</span></div>
+          <div class="card-header"><svg class="card-header-icon" width="14" height="14"><use href="#ic-compress"/></svg><span class="card-header-title">Built with</span></div>
           <table class="stack-table">
             <tr><td>upscayl-ncnn</td><td>AI upscaling engine (Vulkan/NCNN)</td><td>AGPL-3.0</td></tr>
             <tr><td>upscayl-custom-models</td><td>Trained AI model weights</td><td>MIT</td></tr>

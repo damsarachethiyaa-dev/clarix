@@ -47,6 +47,9 @@ function fmtDuration(ms) {
   return `${m}:${String(sec).padStart(2, '0')}`;
 }
 
+// A finished run that took no time reads as broken when written "0:00".
+function fmtTook(ms) { return ms < 1000 ? 'under a second' : fmtDuration(ms); }
+
 function log(text, cls = '') {
   const box = $('pipeline-log');
   if (!box) return;
@@ -94,8 +97,8 @@ function syncNavIndicator() {
   if (!list || !ind) return;
   const active = list.querySelector('.nav-item.active');
   if (!active) { ind.classList.remove('ready'); return; }
-  ind.style.height = active.offsetHeight + 'px';
-  ind.style.transform = `translateY(${active.offsetTop}px)`;
+  ind.style.width = active.offsetWidth + 'px';
+  ind.style.transform = `translateX(${active.offsetLeft}px)`;
   ind.classList.add('ready');
 }
 
@@ -298,9 +301,9 @@ async function init() {
   enhanceSelects();
   initRanges();
 
-  wireTitlebar();
   wireNav();
   wireDashboard();
+  wireStage();
   wireRecentRuns();
   wireSettings();
   wireUpdates();
@@ -314,11 +317,10 @@ async function init() {
   window.clarix.onPipelineDone(onPipelineDone);
   window.clarix.onUpdateAvailable(onUpdateAvailable);
   window.clarix.onUpdateResult(onUpdateResult);
-  window.clarix.onMaximizedChanged(setMaximizeIcon);
 
   settings = await window.clarix.getSettings();
   applyTheme(settings.theme || 'dark');
-  applyAccentColor(settings.accentColor || '#6366f1');
+  applyAccentColor(settings.accentColor || '#ffffff');
   pipelineMode = settings.pipelineMode || 'both';
   outputMode = settings.outputMode === 'keep' ? 'keep' : 'replace';
   populateSettingsForm();
@@ -335,7 +337,7 @@ async function init() {
 
   window.clarix.getAppPaths().then(p => { appPaths = p; updateOutputPathDisplays(); });
   window.clarix.getAppVersion().then(v => {
-    $('sidebar-version').textContent = `Clarix v${v}`;
+    $('sidebar-version').textContent = `v${v}`;
     $('about-version').textContent = `v${v}`;
     $('upd-current').textContent = `v${v}`;
   });
@@ -344,16 +346,6 @@ async function init() {
 }
 
 // ─── Titlebar / nav ─────────────────────────────────────────────────────────
-function wireTitlebar() {
-  $('btn-minimize').addEventListener('click', () => window.clarix.minimize());
-  $('btn-maximize').addEventListener('click', () => window.clarix.maximize());
-  $('btn-close').addEventListener('click', () => window.clarix.close());
-  window.clarix.isMaximized().then(setMaximizeIcon);
-}
-function setMaximizeIcon(isMax) {
-  const use = $('maximize-icon');
-  if (use) use.setAttribute('href', isMax ? '#ic-restore' : '#ic-square');
-}
 function wireNav() {
   document.querySelectorAll('.nav-item').forEach(item => {
     item.addEventListener('click', () => navigateTo(item.dataset.page));
@@ -409,7 +401,7 @@ function wireShortcuts() {
 }
 
 // ─── Theme / accent ─────────────────────────────────────────────────────────
-let currentAccent = '#6366f1';
+let currentAccent = '#ffffff';
 
 function applyTheme(theme) {
   const value = theme === 'light' ? 'light' : 'dark';
@@ -417,6 +409,7 @@ function applyTheme(theme) {
   document.querySelectorAll('#theme-seg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === value));
   syncSegmented($('theme-seg'));
   applyAccentColor(currentAccent); // accent text shades depend on the theme
+  window.clarix.setTitleBarTheme(value);
   try { localStorage.setItem('pf.theme', value); } catch {}
 }
 
@@ -438,20 +431,22 @@ function contrastRatio(a, b) {
 // Derives every accent token from the one colour the user picks, for the active
 // theme, so any accent keeps text readable (WCAG AA) on and around it.
 function applyAccentColor(hex) {
-  if (!/^#[0-9a-f]{6}$/i.test(hex || '')) hex = '#6366f1';
+  if (!/^#[0-9a-f]{6}$/i.test(hex || '')) hex = '#ffffff';
   currentAccent = hex;
   const dark = document.documentElement.getAttribute('data-theme') !== 'light';
+  // White is the black-and-white look: it turns black on the light theme.
+  if (!dark && hex.toLowerCase() === '#ffffff') hex = '#000000';
 
   // Solid accent surfaces: keep white text by deepening the fill slightly; a
   // very light accent (yellow, mint) switches to dark text instead.
   let fill = hex;
   let onAccent = '#ffffff';
   for (let amt = 0; contrastRatio('#ffffff', fill) < 4.5 && amt <= 60; amt += 4) fill = shadeHex(hex, -amt);
-  if (contrastRatio('#ffffff', fill) < 4.5) { fill = hex; onAccent = '#0b0b12'; }
+  if (contrastRatio('#ffffff', fill) < 4.5) { fill = hex; onAccent = '#000000'; }
 
   // Accent-coloured text on panels: lighten (dark theme) or deepen (light theme)
   // until it reads against the busiest panel shade.
-  const panel = dark ? '#16161f' : '#f7f8fc';
+  const panel = dark ? '#111111' : '#f4f4f4';
   const toward = dark ? '#ffffff' : '#000000';
   let soft = mixHex(hex, toward, dark ? 0.35 : 0.1);
   for (let t = dark ? 0.35 : 0.1; contrastRatio(soft, panel) < 4.5 && t < 0.95; t += 0.05) soft = mixHex(hex, toward, t);
@@ -500,12 +495,12 @@ async function loadGpus(currentGpu, opts) {
     sel.innerHTML = '';
     const auto = document.createElement('option');
     auto.value = 'auto';
-    auto.textContent = dedicated ? `Auto-detect — ${dedicated.name}` : 'Auto-detect (Recommended)';
+    auto.textContent = dedicated ? `Auto (${dedicated.name})` : 'Auto-detect (Recommended)';
     sel.appendChild(auto);
     for (const g of gpus) {
       const opt = document.createElement('option');
       opt.value = g.id;
-      opt.textContent = `GPU ${g.id}: ${g.name}${g.vramLabel ? ' (' + g.vramLabel + ')' : ''}${g.isIntegrated ? ' — Integrated' : ' — Dedicated'}`;
+      opt.textContent = `GPU ${g.id}: ${g.name}${g.vramLabel ? ' (' + g.vramLabel + ')' : ''}${g.isIntegrated ? ', integrated' : ''}`;
       sel.appendChild(opt);
     }
     sel.value = currentGpu && gpus.some(g => g.id === String(currentGpu)) ? String(currentGpu) : 'auto';
@@ -521,7 +516,7 @@ async function runSetupCheck(isManualRecheck = false) {
   const result = await window.clarix.checkSetup();
   const upOk = result.upscaylOk && result.modelsOk;
   const csOk = result.caesiumOk;
-  setBadge('pipeline-status-badge', (upOk && csOk) ? 'ready' : 'error', (upOk && csOk) ? 'Ready' : 'Setup Needed');
+  setBadge('pipeline-status-badge', (upOk && csOk) ? 'ready' : 'error', (upOk && csOk) ? 'Ready' : 'Setup needed');
 
   if (settings.setupDone && !isManualRecheck) { hideSetupOverlay(); return; }
   $('setup-overlay').style.display = 'flex';
@@ -573,7 +568,7 @@ function hideSetupOverlay() {
   window.clarix.getAppPaths().then(p => { appPaths = p; updateOutputPathDisplays(); });
   window.clarix.checkSetup().then(r => {
     const ok = r.upscaylOk && r.modelsOk && r.caesiumOk;
-    setBadge('pipeline-status-badge', ok ? 'ready' : 'error', ok ? 'Ready' : 'Setup Needed');
+    setBadge('pipeline-status-badge', ok ? 'ready' : 'error', ok ? 'Ready' : 'Setup needed');
   });
 }
 async function startDownload(checkResult) {
@@ -691,9 +686,11 @@ function wireWindowDrop() {
 }
 
 function setMode(mode) {
+  if (mode !== pipelineMode) fadeIn($('spec'), 450, 5);
   pipelineMode = mode;
   document.querySelectorAll('#mode-seg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
   syncSegmented($('mode-seg'));
+  renderSpec();
 }
 
 function setOutputMode(mode) {
@@ -825,6 +822,8 @@ function escapeHtml(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;
 async function scanAll() {
   if (!queue.length) {
     scannedImages = [];
+    lastResults = [];
+    renderStage();
     $('btn-start').disabled = true;
     $('stats-row').classList.add('hidden');
     refreshIdleDock(true);
@@ -843,6 +842,7 @@ async function scanAll() {
   btn.disabled = pipelineRunning;
   btn.classList.remove('is-busy');
   renderQueue();
+  renderStage();
 
   if (!all.length) {
     $('btn-start').disabled = true;
@@ -856,6 +856,101 @@ async function scanAll() {
   // Stats describe a run; a row of zeros before anything has run is just noise.
   if (!pipelineRunning) $('stats-row').classList.add('hidden');
   refreshIdleDock(true);
+}
+
+// ─── Preview stage ──────────────────────────────────────────────────────────
+// The middle of the window: the selected picture, and once a run has made a
+// result for it, the two side by side under a draggable divider.
+const STRIP_LIMIT = 60;
+
+// A soft fade for content that changes in place.
+function fadeIn(el, ms = 450, y = 0) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  el.animate([{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'none' }], { duration: ms, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+}
+let stageSelected = '';
+
+function wireStage() {
+  const size = () => {
+    const a = $('stage-after'), b = $('stage-before');
+    const dim = (img) => (img.naturalWidth ? `${numFmt(img.naturalWidth)} × ${numFmt(img.naturalHeight)}` : '');
+    const from = b.classList.contains('hidden') ? '' : dim(b), to = dim(a);
+    $('stage-size').textContent = from && from !== to ? `${from} → ${to}` : to;
+  };
+  $('stage-after').addEventListener('load', size);
+  $('stage-before').addEventListener('load', size);
+  $('stage-range').addEventListener('input', (e) => setStagePos(Number(e.target.value)));
+  $('spec').addEventListener('click', () => navigateTo('settings'));
+  $('stage-open').addEventListener('click', () => {
+    const made = resultFor(stageSelected);
+    if (made) openCompare(stageSelected, made, stageSelected.split(/[\\/]/).pop(), made === resultEntry(stageSelected).upscaled ? 'Upscaled' : 'Compressed');
+  });
+}
+
+function setStagePos(p) {
+  $('stage-before').style.clipPath = `inset(0 ${100 - p}% 0 0)`;
+  $('stage-line').style.left = p + '%';
+}
+
+const resultEntry = (original) => lastResults.find(r => r.original === original) || {};
+const resultFor = (original) => resultEntry(original).upscaled || resultEntry(original).compressed || '';
+
+function showOnStage(original) {
+  const changed = stageSelected !== original;
+  stageSelected = original;
+  const made = resultFor(original);
+  const compare = !!made && made !== original;
+  $('stage-after').src = fileUrl(compare ? made : original);
+  if (compare) $('stage-before').src = fileUrl(original);
+  for (const id of ['stage-before', 'stage-line', 'stage-range', 'stage-tag-before', 'stage-tag-after', 'stage-open']) {
+    $(id).classList.toggle('hidden', !compare);
+  }
+  if (changed) for (const id of ['stage-after', 'stage-before', 'stage-name', 'stage-size']) fadeIn($(id));
+  $('stage-range').value = 50;
+  setStagePos(50);
+  $('stage-name').textContent = original.split(/[\\/]/).pop();
+  for (const b of $('strip').children) b.classList.toggle('active', b.dataset.path === original);
+}
+
+function renderStage() {
+  const strip = $('strip');
+  const images = scannedImages.slice(0, STRIP_LIMIT);
+  strip.textContent = '';
+  $('files-hint').classList.toggle('hidden', !!images.length);
+  $('stage').classList.toggle('hidden', !images.length);
+  if (!images.length) {
+    stageSelected = '';
+    $('stage-after').removeAttribute('src');
+    $('stage-before').removeAttribute('src');
+    return;
+  }
+  for (const image of images) {
+    const tile = document.createElement('button');
+    tile.className = 'strip-item';
+    tile.dataset.path = image.path;
+    tile.style.setProperty('--i', Math.min(strip.children.length, 12));
+    tile.title = image.name;
+    tile.setAttribute('aria-label', `Preview ${image.name}`);
+    const img = document.createElement('img');
+    img.alt = '';
+    tile.appendChild(img);
+    tile.addEventListener('click', () => showOnStage(image.path));
+    strip.appendChild(tile);
+    window.clarix.getThumbnail(image.path).catch(() => null).then(url => { img.src = url || fileUrl(image.path); });
+  }
+  showOnStage(images.some(i => i.path === stageSelected) ? stageSelected : images[0].path);
+}
+
+// What the next run will use, in the right-hand column.
+function renderSpec() {
+  const up = pipelineMode !== 'compress', down = pipelineMode !== 'upscale';
+  for (const [name, on] of [['size', up], ['model', up], ['format', up], ['quality', down]]) {
+    document.querySelector(`[data-spec="${name}"]`).classList.toggle('hidden', !on);
+  }
+  $('spec-size').textContent = `${settings.upscaylScale || 4}×`;
+  $('spec-model').textContent = modelLabel();
+  $('spec-format').textContent = String(settings.upscaylFormat || 'png').toUpperCase();
+  $('spec-quality').textContent = settings.caesiumLossless ? 'Lossless' : String(settings.caesiumQuality ?? 82);
 }
 
 // ─── Run dock ───────────────────────────────────────────────────────────────
@@ -889,6 +984,8 @@ function runSummary() {
 }
 
 function setDock(state, { title, meta = '', sub = '', subHtml = null, progress = null } = {}) {
+  // Fade the words only when the dock moves to a new state, not on every tick.
+  if ($('run-dock').dataset.state !== state) for (const id of ['dock-title', 'dock-meta', 'dock-sub']) fadeIn($(id), 450, 4);
   $('run-dock').dataset.state = state;
   $('dock-title').textContent = title;
   $('dock-meta').textContent = meta;
@@ -908,11 +1005,12 @@ function setDock(state, { title, meta = '', sub = '', subHtml = null, progress =
 // The resting state, derived from the queue. Doesn't overwrite a run's outcome
 // until the queue or the run settings change.
 function refreshIdleDock(force = false) {
+  renderSpec();
   if (pipelineRunning) return;
   const state = $('run-dock').dataset.state;
   if (!force && ['done', 'cancelled', 'error'].includes(state)) return;
   if (!queue.length) {
-    setDock('empty', { title: 'Add images to get started', sub: 'Drop folders or images anywhere in this window, or use Folder and Images above.', progress: 0 });
+    setDock('empty', { title: 'Add images to get started', sub: 'Drop folders or images anywhere in this window.', progress: 0 });
     return;
   }
   if (!scannedImages.length) {
@@ -1198,17 +1296,17 @@ function onPipelineDone(result) {
   if (processed && result.durationMs > 0) $('timing-rate').textContent = (processed / (result.durationMs / 60000)).toFixed(1);
   $('timing-eta').textContent = '—';
   renderGallery(lastResults);
+  renderStage();
   refreshRecentRuns();
   renderIssues(result);
-  if (!$('results-card').classList.contains('hidden')) {
-    $('results-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+  // The picture in the middle now has its before and after: bring it into view.
+  $('stage').parentElement.scrollTo({ top: 0, behavior: 'smooth' });
 
   // The dock already says this on the dashboard; toast only when it's out of view.
   if (!$('page-dashboard').classList.contains('active')) {
     const done = result.compressedCount || result.upscaledCount || 0;
     const saved = result.savedPct > 0 ? ` · saved ${result.savedPct}%` : '';
-    toast(`Finished ${done} image${done !== 1 ? 's' : ''} in ${fmtDuration(result.durationMs)}${saved}`, 'success', 5200);
+    toast(`Finished ${done} image${done !== 1 ? 's' : ''} in ${fmtTook(result.durationMs)}${saved}`, 'success', 5200);
   }
   if (result.failedCount) {
     for (const f of result.failures || []) log(`Failed: ${f.path.split(/[\\/]/).pop()} — ${f.reason}`, 'log-err');
@@ -1227,7 +1325,7 @@ function finishRun(kind, detail) {
     const failed = result.failedCount || 0;
     const folder = lastRunDir ? lastRunDir.split(/[\\/]/).filter(Boolean).slice(-2).join('\\') : 'the output folder';
     setDock('done', {
-      title: `Finished ${numFmt(n)} image${n !== 1 ? 's' : ''} in ${fmtDuration(result.durationMs)}`,
+      title: `Finished ${numFmt(n)} image${n !== 1 ? 's' : ''} in ${fmtTook(result.durationMs)}`,
       meta: result.savedPct > 0 ? `Saved ${result.savedPct}%` : '',
       sub: failed ? `${failed} couldn't be processed — details below.` : `Saved to ${folder}`,
       progress: 1,
@@ -1286,8 +1384,11 @@ function updateStats(input, upscaled, compressed, savedPct) {
 }
 function updateOutputPathDisplays() {
   if (!appPaths.upscaled) return;
-  $('path-upscaled-display').textContent = appPaths.upscaled;
-  $('path-compressed-display').textContent = appPaths.compressed;
+  for (const [id, full] of [['path-upscaled-display', appPaths.upscaled], ['path-compressed-display', appPaths.compressed]]) {
+    const parts = String(full).split(/[\\/]/).filter(Boolean);
+    $(id).textContent = parts.length > 3 ? `…\\${parts.slice(-2).join('\\')}` : full;
+    $(id).title = full;
+  }
 }
 
 // ─── Gallery + compare ──────────────────────────────────────────────────────
@@ -1518,7 +1619,7 @@ function showCompareItem() {
   const item = cmpView.list[cmpView.index];
   if (!item) return;
   const n = cmpView.list.length;
-  $('compare-title').textContent = item.name ? `Before / After — ${item.name}` : 'Before / After';
+  $('compare-title').textContent = item.name ? `${item.name}` : 'Before / After';
   $('cmp-counter').textContent = n > 1 ? `${numFmt(cmpView.index + 1)} of ${numFmt(n)}` : '';
   $('cmp-tag-upscaled').textContent = item.kind;
   $('cmp-prev').disabled = cmpView.index === 0;
@@ -1724,7 +1825,7 @@ async function afterSettingChange(key) {
   if (key === 'upscaylBinPath' || key === 'caesiumBinPath' || key === 'modelsPath') {
     const r = await window.clarix.checkSetup();
     const ok = r.upscaylOk && r.modelsOk && r.caesiumOk;
-    setBadge('pipeline-status-badge', ok ? 'ready' : 'error', ok ? 'Ready' : 'Setup Needed');
+    setBadge('pipeline-status-badge', ok ? 'ready' : 'error', ok ? 'Ready' : 'Setup needed');
     if (key === 'modelsPath') loadModels(settings.upscaylModel);
   }
   if (key === 'recursive' && queue.length && !pipelineRunning) scanAll();
@@ -1824,7 +1925,7 @@ function populateSettingsForm() {
   $('set-autoupdate').checked = settings.autoCheckUpdates !== false;
   $('set-restore-session').checked = !!settings.restoreSession;
   $('set-confirm-exit').checked = settings.confirmOnExit !== false;
-  const accent = settings.accentColor || '#6366f1';
+  const accent = settings.accentColor || '#ffffff';
   $('set-accent-color').value = accent;
   $('set-accent-preview').textContent = accent;
   document.querySelectorAll('.field-note').forEach(n => n.remove());

@@ -23,22 +23,20 @@ const FONT = `'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif`;
 
 const SIDEBAR = `
 <body style="margin:0;width:164px;height:314px;overflow:hidden;font-family:${FONT};
-  background:radial-gradient(120% 60% at 50% 0%, rgba(99,102,241,0.55), transparent 70%),
-             linear-gradient(180deg,#141433 0%,#0b0b18 100%);color:#fff;">
-  <div style="position:absolute;inset:0;background:radial-gradient(80% 40% at 50% 100%, rgba(168,85,247,0.28), transparent 70%)"></div>
+  background:#000;color:#fff;">
   <div style="position:relative;display:flex;flex-direction:column;align-items:center;padding-top:62px;text-align:center">
-    <img src="${ICON}" style="width:68px;height:68px;filter:drop-shadow(0 8px 18px rgba(99,102,241,0.55))">
+    <img src="${ICON}" style="width:68px;height:68px">
     <div style="margin-top:18px;font-size:21px;font-weight:700;letter-spacing:-0.2px">Clarix</div>
-    <div style="margin-top:6px;font-size:10.5px;line-height:1.45;color:#b9bbe0;padding:0 14px">AI upscaling and compression, on your PC</div>
+    <div style="margin-top:6px;font-size:10.5px;line-height:1.45;color:#ababab;padding:0 14px">AI upscaling and compression, on your PC</div>
   </div>
-  <div style="position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:9.5px;letter-spacing:0.14em;text-transform:uppercase;color:#8d8fb8">Chethiya Rathnasekara</div>
+  <div style="position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:9.5px;color:#8c8c8c">Chethiya Rathnasekara</div>
 </body>`;
 
 const HEADER = `
 <body style="margin:0;width:150px;height:57px;overflow:hidden;background:#fff;font-family:${FONT};
   display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-right:12px;box-sizing:border-box">
   <img src="${ICON}" style="width:30px;height:30px">
-  <div style="font-size:15px;font-weight:700;color:#17172b;letter-spacing:-0.1px">Clarix</div>
+  <div style="font-size:15px;font-weight:700;color:#000;letter-spacing:-0.1px">Clarix</div>
 </body>`;
 
 // 24-bit, bottom-up BMP from BGRA pixels, rows padded to 4 bytes.

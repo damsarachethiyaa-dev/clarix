@@ -54,7 +54,7 @@ fs.writeFileSync(path.join(USER_DATA, 'config.json'), JSON.stringify({
   app: {
     setupDone: true, theme: 'dark', pipelineMode: 'both', outputMode: 'keep',
     restoreSession: false, notifyOnComplete: false, soundOnComplete: false,
-    autoCheckUpdates: false, accentColor: '#6366f1', recursive: false,
+    autoCheckUpdates: false, accentColor: '#ffffff', recursive: false,
     namingTemplate: '{name}', inputQueue: [],
     windowBounds: { width: 1280, height: 850, x: 90, y: 60, maximized: false },
   },

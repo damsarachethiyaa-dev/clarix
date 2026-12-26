@@ -61,6 +61,11 @@ function saveBounds() {
   } catch {}
 }
 
+const TITLEBAR_HEIGHT = 42;
+const titleBarColours = (theme) => (theme === 'light'
+  ? { color: '#f4f4f4', symbolColor: '#0d0d0d', height: TITLEBAR_HEIGHT }
+  : { color: '#000000', symbolColor: '#f5f5f5', height: TITLEBAR_HEIGHT });
+
 function createWindow() {
   const saved = getSavedBounds();
   mainWindow = new BrowserWindow({
@@ -70,9 +75,12 @@ function createWindow() {
     y: saved?.y,
     minWidth: 1080,
     minHeight: 620,
-    frame: false,
+    // Windows draws its own minimise, maximise and close buttons over our title
+    // bar, so they behave like every other app's, snap layouts included.
+    titleBarStyle: 'hidden',
+    titleBarOverlay: titleBarColours(store.get('app.theme', 'dark')),
     // Matches the page background so there's no flash before first paint.
-    backgroundColor: store.get('app.theme', 'dark') === 'light' ? '#f4f5fa' : '#0a0a12',
+    backgroundColor: store.get('app.theme', 'dark') === 'light' ? '#f4f4f4' : '#000000',
     icon: path.join(__dirname, 'assets', 'icon.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -100,8 +108,6 @@ function createWindow() {
     if (outcome) send('update-result', outcome);
   });
 
-  mainWindow.on('maximize', () => send('window-maximized-changed', true));
-  mainWindow.on('unmaximize', () => send('window-maximized-changed', false));
   mainWindow.on('close', onWindowClose);
   mainWindow.on('closed', () => { mainWindow = null; });
 }
@@ -168,10 +174,7 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 
 // ── Window controls ──
-ipcMain.handle('window-minimize', () => mainWindow?.minimize());
-ipcMain.handle('window-maximize', () => { mainWindow?.isMaximized() ? mainWindow.unmaximize() : mainWindow?.maximize(); });
-ipcMain.handle('window-close', () => mainWindow?.close());
-ipcMain.handle('window-is-maximized', () => mainWindow?.isMaximized() ?? false);
+ipcMain.handle('window-set-theme', (_, theme) => { mainWindow?.setTitleBarOverlay(titleBarColours(theme)); });
 // The viewer's fullscreen takes the whole screen, taskbar included.
 ipcMain.handle('window-set-fullscreen', (_, on) => { mainWindow?.setFullScreen(!!on); });
 

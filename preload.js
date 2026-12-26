@@ -4,12 +4,8 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('clarix', {
   // Window controls
-  minimize: () => ipcRenderer.invoke('window-minimize'),
-  maximize: () => ipcRenderer.invoke('window-maximize'),
-  close: () => ipcRenderer.invoke('window-close'),
-  isMaximized: () => ipcRenderer.invoke('window-is-maximized'),
+  setTitleBarTheme: (theme) => ipcRenderer.invoke('window-set-theme', theme),
   setFullScreen: (on) => ipcRenderer.invoke('window-set-fullscreen', on),
-  onMaximizedChanged: (cb) => ipcRenderer.on('window-maximized-changed', (e, v) => cb(v)),
 
   // Setup
   checkSetup: () => ipcRenderer.invoke('check-setup'),

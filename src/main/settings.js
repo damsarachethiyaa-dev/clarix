@@ -44,7 +44,7 @@ const SETTINGS_MAP = [
   ['paths.compressed',  'compressedPath',   () => paths.defaultCompressedDir(), pathValue],
 
   ['app.inputQueue',       'savedInputQueue',  () => [], strArray],
-  ['app.accentColor',      'accentColor',      () => '#6366f1', hex],
+  ['app.accentColor',      'accentColor',      () => '#ffffff', hex],
   ['app.setupDone',        'setupDone',        () => false, bool],
   ['app.theme',            'theme',            () => 'dark', oneOf(['dark', 'light'])],
   ['app.pipelineMode',     'pipelineMode',     () => 'both', oneOf(['both', 'upscale', 'compress'])],
