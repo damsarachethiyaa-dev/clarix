@@ -75,6 +75,6 @@ Clarix is made by [Chethiya Rathnasekara](https://github.com/damsarachethiyaa-de
 
 - Enlarging: [upscayl-ncnn](https://github.com/upscayl/upscayl-ncnn) and the AI models that ship with [Upscayl](https://github.com/upscayl/upscayl). The models keep their own authors' terms.
 - Compressing: [caesium-clt](https://github.com/Lymphatus/caesium-clt)
-- Demo pictures: stills from the short film KEEP IT LIT and an ink drawing, made for this project's author
+- Demo pictures: stills from the short film KEEP IT LIT and an ink drawing, © Chethiya Rathnasekara
 
 Licensed under [GPL-3.0](LICENSE).
