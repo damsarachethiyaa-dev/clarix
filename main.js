@@ -271,7 +271,7 @@ ipcMain.handle('paste-image', async () => {
   return file;
 });
 
-ipcMain.handle('start-pipeline', async (_, { queue, inputFolder, settings }) => {
+ipcMain.handle('start-pipeline', async (_, { queue, inputFolder, settings, skip }) => {
   if (preview.isRunning()) return { success: false, error: 'A preview is still being made. Try again in a moment.' };
   const folders = Array.isArray(queue) && queue.length ? queue : (inputFolder ? [inputFolder] : []);
   const mode = settings?.pipelineMode || 'both';
@@ -280,14 +280,14 @@ ipcMain.handle('start-pipeline', async (_, { queue, inputFolder, settings }) => 
   lastFraction = 0;
   setTaskbarProgress(2, 'indeterminate');
   try {
-    const result = await pipeline.runPipeline({ queue: folders, settings }, (msg) => {
+    const result = await pipeline.runPipeline({ queue: folders, settings, skip }, (msg) => {
       send('pipeline-progress', msg);
       const fraction = runFraction(mode, msg);
       if (fraction !== null) setTaskbarProgress(fraction, pipeline.isPaused() ? 'paused' : 'normal');
     });
     if (result.success) {
       // Recorded first, so the dashboard's list already has it when the run ends.
-      try { history.record(store, result, { queue: folders, mode }); } catch {}
+      try { history.record(store, result, { queue: folders, mode, settings: settingsModule.pickRun(settings) }); } catch {}
       send('pipeline-done', result);
       notifyDone(result, settings);
       if (mainWindow && !mainWindow.isFocused()) mainWindow.flashFrame(true);
@@ -330,6 +330,7 @@ ipcMain.handle('check-space', async (_, { queue, settings } = {}) => {
 ipcMain.handle('cancel-pipeline', () => pipeline.cancel());
 ipcMain.handle('get-run-history', () => history.list(store));
 ipcMain.handle('clear-run-history', () => { history.clear(store); return []; });
+ipcMain.handle('remove-run', (_, at) => { history.remove(store, at); return history.list(store); });
 ipcMain.handle('pause-pipeline', () => { pipeline.pause(); if (pipeline.isRunning()) setTaskbarProgress(lastFraction, 'paused'); });
 ipcMain.handle('resume-pipeline', () => { pipeline.resume(); if (pipeline.isRunning()) setTaskbarProgress(lastFraction, 'normal'); });
 

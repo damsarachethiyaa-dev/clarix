@@ -224,6 +224,8 @@ function compressFlags(settings) {
   const flags = settings.caesiumLossless ? ['--lossless']
     : maxKb > 0 ? ['--max-size', `${maxKb}KB`]
       : ['-q', String(clampInt(settings.caesiumQuality, 0, 100, 82))];
+  const edge = clampInt(settings.caesiumLongEdge, 0, 16384, 0);
+  if (edge > 0) flags.push('--long-edge', String(edge), '--no-upscale');
   if (settings.caesiumKeepMeta) flags.push('-e');
   if (['jpeg', 'png', 'webp'].includes(settings.caesiumFormat)) flags.push('--format', settings.caesiumFormat);
   return flags;
@@ -424,7 +426,8 @@ async function runPipeline(args, send) {
   }
 }
 
-async function runPipelineInner({ queue, settings }, send) {
+async function runPipelineInner({ queue, settings, skip }, send) {
+  const skipped = new Set(Array.isArray(skip) ? skip : []);
   const runStart = Date.now();
   const mode = ['both', 'upscale', 'compress'].includes(settings.pipelineMode) ? settings.pipelineMode : 'both';
   const doUpscale = mode !== 'compress';
@@ -467,6 +470,7 @@ async function runPipelineInner({ queue, settings }, send) {
   for (const entry of collected) {
     const label = entry.isDir && multiFolder ? sanitizeName(path.basename(entry.input)) : '';
     for (const f of entry.files) {
+      if (skipped.has(f.abs)) continue;
       const sub = path.dirname(f.rel);
       const { name, ext } = path.parse(f.abs);
       const index = items.length + 1;
@@ -511,6 +515,15 @@ async function runPipelineInner({ queue, settings }, send) {
     // Always record what was written, so the next Replace run can clean it up.
     for (const w of [upWriter, compWriter]) if (w) await w.finish();
     await fsp.rm(paths.getTempInputDir(), { recursive: true, force: true }).catch(() => {});
+  }
+
+  if (settings.keepDates) {
+    for (const it of items) {
+      try {
+        const { atime, mtime } = await fsp.stat(it.original);
+        for (const p of [it.upscaled, it.compressed]) if (p) await fsp.utimes(p, atime, mtime);
+      } catch {}
+    }
   }
 
   const results = items

@@ -83,7 +83,7 @@ app.whenReady().then(async () => {
     check('when, in plain words', list[0].when === '5 min ago' && /^Yesterday, /.test(list[1].when), `${list[0].when} / ${list[1].when}`);
     check('older runs by date', /\d/.test(list[2].when) && !/ago|Yesterday|Today/.test(list[2].when), list[2].when);
     check('a name is shown as text, never markup', list[1].title.startsWith('<img') &&
-      !(await js(`!!document.querySelector('#recent-list img') || !!window.__pwned`)));
+      !(await js(`!!document.querySelector('#recent-list img:not(.recent-cover)') || !!window.__pwned`)));
     check('singular image', list[1].meta.startsWith('1 image · '), list[1].meta);
     check('an existing folder can be opened', list[0].disabled === false);
     check('a removed folder can\'t', list[1].disabled === true);
@@ -93,7 +93,7 @@ app.whenReady().then(async () => {
     check('Open goes to the final output', opened.length === 1 && opened[0] === KEPT, JSON.stringify(opened));
 
     console.log('\nclearing');
-    await js(`document.getElementById('btn-clear-history').click(); null`);
+    await js(`window.confirm = () => true; document.getElementById('btn-clear-history').click(); null`);
     await waitFor(`document.getElementById('recent-card').classList.contains('hidden')`, 3000);
     check('card hides', true);
     check('history is emptied', (store.get('app.runHistory', null) || []).length === 0);

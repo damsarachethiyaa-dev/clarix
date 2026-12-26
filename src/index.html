@@ -129,7 +129,9 @@
     <div class="titlebar-spacer"></div>
     <nav id="nav-list">
         <div class="nav-indicator" id="nav-indicator"></div>
-        <div class="nav-item active" data-page="dashboard" id="nav-dashboard" role="button" tabindex="0">Enhance</div>
+        <div class="nav-item active" data-page="home" id="nav-home" role="button" tabindex="0">Home</div>
+        <div class="nav-item" data-page="dashboard" id="nav-dashboard" role="button" tabindex="0">Enhance</div>
+        <div class="nav-item" data-page="history" id="nav-history" role="button" tabindex="0">History</div>
         <div class="nav-item" data-page="settings" id="nav-settings" role="button" tabindex="0">Settings</div>
         <div class="nav-item" data-page="about" id="nav-about" role="button" tabindex="0">About</div>
     </nav>
@@ -150,8 +152,55 @@
         <button class="btn btn-ghost btn-sm" id="update-banner-dismiss">Later</button>
       </div>
 
+      <!-- ═══ HOME ═══ -->
+      <div class="page active" id="page-home">
+        <div class="home-main">
+          <section class="home-drop">
+            <h1 class="home-title">Drop images or folders to begin</h1>
+            <p class="home-sub">Everything stays on this PC.</p>
+            <div class="home-actions">
+              <button class="btn btn-primary" id="home-folder">Add folder</button>
+              <button class="btn btn-secondary" id="home-images">Add images</button>
+              <span class="home-hint">or paste with Ctrl+V</span>
+            </div>
+          </section>
+          <h2 class="home-heading">Start with a task</h2>
+          <div class="task-list" id="task-list"></div>
+          <div id="my-presets" class="hidden">
+            <h2 class="home-heading">Your presets</h2>
+            <div class="task-list" id="preset-list"></div>
+          </div>
+        </div>
+        <aside class="home-side">
+          <div class="card" id="home-empty">
+            <div class="card-header"><span class="card-header-title">Recent runs</span></div>
+            <p class="home-note">Finished runs show up here, ready to open or use again.</p>
+          </div>
+          <div class="card hidden" id="recent-card">
+            <div class="card-header"><span class="card-header-title">Recent runs</span><span class="card-header-spacer"></span><button class="btn btn-ghost btn-sm" id="btn-all-runs">See all</button></div>
+            <ul class="recent-list" id="recent-list"></ul>
+          </div>
+          <div class="card hidden" id="totals-card">
+            <div class="card-header"><span class="card-header-title">So far</span></div>
+            <dl class="facts"><div><dt>Images finished</dt><dd id="total-images"></dd></div><div><dt>Space saved</dt><dd id="total-saved"></dd></div><div><dt>Time spent</dt><dd id="total-time"></dd></div></dl>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-header-title">This PC</span></div>
+            <dl class="facts"><div><dt>Graphics</dt><dd id="pc-gpu">Checking</dd></div><div><dt>AI models</dt><dd id="pc-models"></dd></div><div><dt>Status</dt><dd id="pc-status"></dd></div></dl>
+          </div>
+        </aside>
+      </div>
+
+      <!-- ═══ HISTORY ═══ -->
+      <div class="page" id="page-history">
+        <div class="page-header"><div class="page-header-left"><div class="page-title">History</div></div>
+          <div class="history-tools"><input class="ctrl-input" id="history-search" type="search" placeholder="Search by name" aria-label="Search history"/><button class="btn btn-ghost btn-sm" id="btn-clear-history">Clear history</button></div>
+        </div>
+        <div class="card"><ul class="recent-list" id="history-list"></ul><p class="home-note" id="history-empty"></p></div>
+      </div>
+
       <!-- ═══ DASHBOARD ═══ -->
-      <div class="page active" id="page-dashboard">
+      <div class="page" id="page-dashboard">
         <aside class="col col-files">
         <div class="card mb-12 hidden" id="queue-card">
           <div class="card-header">
@@ -165,7 +214,9 @@
           <div class="queue-list" id="queue-list"></div>
         </div>
 
+          <div class="skip-note hidden" id="skip-note"><span id="skip-text"></span><button class="dock-link" id="btn-unskip">Put back</button></div>
           <div class="strip" id="strip" aria-label="Images"></div>
+          <p class="col-hint hidden" id="strip-more"></p>
           <p class="col-hint" id="files-hint">Images you add are listed here.</p>
         </aside>
 
@@ -243,15 +294,6 @@
           </div>
         </div>
 
-        <div class="card mt-12 hidden" id="recent-card">
-          <div class="card-header">
-            <svg class="card-header-icon" width="14" height="14"><use href="#ic-history"/></svg>
-            <span class="card-header-title">Recent Runs</span>
-            <span class="card-header-spacer"></span>
-            <button class="btn btn-ghost btn-sm" id="btn-clear-history">Clear</button>
-          </div>
-          <ul class="recent-list" id="recent-list"></ul>
-        </div>
         </section>
 
         <aside class="col col-run">
@@ -262,12 +304,16 @@
             <button class="seg-btn" data-mode="compress">Compress</button>
           </div>
           <div class="spec" id="spec">
+            <div class="run-field"><span class="run-label">Preset</span><select class="ctrl-select" id="run-preset"><option value="">Custom</option></select>
+              <button class="dock-link preset-save" id="btn-save-preset">Save these settings</button>
+              <form class="preset-form hidden" id="preset-form"><input class="ctrl-input" id="preset-name" maxlength="40" placeholder="Preset name" aria-label="Preset name"/><button class="btn btn-secondary btn-sm" type="submit">Save</button></form></div>
             <div class="run-field" data-spec="model"><span class="run-label">Model</span><select class="ctrl-select" id="run-model"><option value="upscayl-standard-4x">Upscayl Standard 4x</option></select><small class="run-note" id="run-model-note"></small></div>
-            <div class="run-field" data-spec="size"><span class="run-label">Size</span><select class="ctrl-select" id="run-scale"><option value="2">2×</option><option value="4">4×</option></select></div>
+            <div class="run-field" data-spec="size"><span class="run-label">Enlarge</span><select class="ctrl-select" id="run-scale"><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select></div>
             <div class="run-field" data-spec="format"><span class="run-label">Save as</span><select class="ctrl-select" id="run-format"><option value="png">PNG</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></div>
-            <div class="run-field" data-spec="final"><span class="run-label">Save as</span><select class="ctrl-select" id="run-final"><option value="same">Keep original</option></select></div>
+            <div class="run-field" data-spec="edge"><span class="run-label">Longest side</span><select class="ctrl-select" id="run-edge"><option value="0">Keep size</option><option value="1080">1080 px</option><option value="1280">1280 px</option><option value="1920">1920 px (Full HD)</option><option value="2560">2560 px</option><option value="3840">3840 px (4K)</option></select></div>
+            <div class="run-field" data-spec="final"><span class="run-label">Save as</span><select class="ctrl-select" id="run-final"><option value="same">Original</option></select></div>
             <div class="run-field" data-spec="quality"><span class="run-label">Quality</span><div class="run-range"><input type="range" class="ctrl-range" id="run-quality" min="1" max="100" aria-label="Quality"/><b id="run-quality-val"></b></div></div>
-            <div class="run-field" data-spec="limit"><span class="run-label">Keep each file under</span><select class="ctrl-select" id="run-limit"><option value="0">No limit</option><option value="100">100 KB</option><option value="250">250 KB</option><option value="500">500 KB</option><option value="1000">1 MB</option><option value="2000">2 MB</option></select></div>
+            <div class="run-field" data-spec="limit"><span class="run-label">Size limit</span><select class="ctrl-select" id="run-limit"><option value="0">No limit</option><option value="100">100 KB</option><option value="250">250 KB</option><option value="500">500 KB</option><option value="1000">1 MB</option><option value="2000">2 MB</option></select></div>
           </div>
         <!-- Run controls -->
         <div class="run-dock" id="run-dock" data-state="empty">
@@ -330,6 +376,7 @@
                 <div><div class="set-label">Accent color</div><div class="set-desc">White keeps the black and white look</div></div>
                 <div style="display:flex;align-items:center;gap:8px;"><input type="color" class="ctrl-color" id="set-accent-color" value="#ffffff"/><span style="font-size:11px;color:var(--text-3);font-family:var(--mono);" id="set-accent-preview">#ffffff</span></div>
               </div>
+              <div class="set-row"><div><div class="set-label">Open on</div><div class="set-desc">The first screen you see</div></div><select class="ctrl-select" id="set-start-page"><option value="home">Home</option><option value="dashboard">Enhance</option></select></div>
               <div class="set-row">
                 <div><div class="set-label">Restore last session</div><div class="set-desc">Reopen with your previous input queue instead of a clean slate</div></div>
                 <label class="toggle"><input type="checkbox" id="set-restore-session"/><span class="toggle-track"></span></label>
@@ -357,12 +404,14 @@
                   <button class="seg-btn" data-outmode="keep">Keep all</button>
                 </div>
               </div>
+              <div class="set-row"><div><div class="set-label">Keep file dates</div><div class="set-desc">Results get the date of the original</div></div><label class="toggle"><input type="checkbox" id="set-keep-dates"/><span class="toggle-track"></span></label></div>
+              <div class="set-row"><div><div class="set-label">When finished</div><div class="set-desc">What to do after a run</div></div><select class="ctrl-select" id="set-when-done"><option value="nothing">Nothing</option><option value="open">Open the folder</option></select></div>
               <div class="set-row">
                 <div><div class="set-label">Include subfolders</div><div class="set-desc">Process nested folders, preserving structure</div></div>
                 <label class="toggle"><input type="checkbox" id="set-recursive"/><span class="toggle-track"></span></label>
               </div>
               <div class="set-row">
-                <div><div class="set-label">File names</div><div class="set-desc">Tokens: {name} {model} {scale} {index}</div></div>
+                <div><div class="set-label">File names</div><div class="set-desc">For upscaled files: {name} {model} {scale} {index}</div></div>
                 <input class="ctrl-input" id="set-naming" type="text" placeholder="{name}" style="min-width:180px"/>
               </div>
             </div>
@@ -370,7 +419,7 @@
             <div class="card mb-12">
               <div class="settings-section-title">Upscayl</div>
               <div class="set-row"><div><div class="set-label">Model</div><div class="set-desc">Detected from your models folder</div></div><select class="ctrl-select" id="set-upscayl-model"><option>Loading...</option></select></div>
-              <div class="set-row"><div><div class="set-label">Scale</div><div class="set-desc">Upscaling magnification</div></div><select class="ctrl-select" id="set-upscayl-scale"><option value="2">2× (faster)</option><option value="4" selected>4× (most detail)</option></select></div>
+              <div class="set-row"><div><div class="set-label">Scale</div><div class="set-desc">Upscaling magnification</div></div><select class="ctrl-select" id="set-upscayl-scale"><option value="2">2× (faster)</option><option value="3">3×</option><option value="4" selected>4× (most detail)</option></select></div>
               <div class="set-row"><div><div class="set-label">Format</div><div class="set-desc">Format for upscaled images</div></div><select class="ctrl-select" id="set-upscayl-format"><option value="png" selected>PNG (lossless)</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></div>
               <div class="set-row"><div><div class="set-label">Graphics card</div><div class="set-desc">Which GPU runs AI inference</div></div><select class="ctrl-select" id="set-upscayl-gpu" style="min-width:200px"><option value="auto">Auto-detect (Recommended)</option></select></div>
               <div class="set-row"><div><div class="set-label">Tile size</div><div class="set-desc">For large images (0 = automatic)</div></div><input class="ctrl-input ctrl-input-sm" id="set-upscayl-tile" type="number" min="0" max="512" step="32" value="0"/></div>
@@ -380,8 +429,9 @@
             <div class="card">
               <div class="settings-section-title">Compression</div>
               <div class="set-row"><div><div class="set-label">Quality</div><div class="set-desc">Higher keeps more detail</div></div><div class="slider-group"><input type="range" class="ctrl-range" id="set-caesium-quality" min="1" max="100" value="82"/><span class="range-val" id="set-caesium-quality-val">82</span></div></div>
-              <div class="set-row"><div><div class="set-label">Format</div><div class="set-desc">Format after compression</div></div><select class="ctrl-select" id="set-caesium-format"><option value="same">Keep original</option><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option></select></div>
-              <div class="set-row"><div><div class="set-label">Size limit</div><div class="set-desc">Lowers quality until each file fits</div></div><select class="ctrl-select" id="set-caesium-max"><option value="0">No limit</option><option value="100">100 KB</option><option value="250">250 KB</option><option value="500">500 KB</option><option value="1000">1 MB</option><option value="2000">2 MB</option></select></div>
+              <div class="set-row"><div><div class="set-label">Format</div><div class="set-desc">Format after compression</div></div><select class="ctrl-select" id="set-caesium-format"><option value="same">Original</option><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option></select></div>
+              <div class="set-row"><div><div class="set-label">Longest side</div><div class="set-desc">Shrinks larger images, never enlarges</div></div><select class="ctrl-select" id="set-caesium-edge"><option value="0">Keep size</option><option value="1080">1080 px</option><option value="1280">1280 px</option><option value="1920">1920 px (Full HD)</option><option value="2560">2560 px</option><option value="3840">3840 px (4K)</option></select></div>
+              <div class="set-row"><div><div class="set-label">Size limit</div><div class="set-desc">Lowers quality until each file fits</div></div><select class="ctrl-select" id="set-caesium-max"><option value="0">No limit</option><option value="50">50 KB</option><option value="100">100 KB</option><option value="250">250 KB</option><option value="500">500 KB</option><option value="1000">1 MB</option><option value="2000">2 MB</option><option value="5000">5 MB</option><option value="10000">10 MB</option></select></div>
               <div class="set-row"><div><div class="set-label">Lossless</div><div class="set-desc">No quality loss — ignores slider</div></div><label class="toggle"><input type="checkbox" id="set-caesium-lossless"/><span class="toggle-track"></span></label></div>
               <div class="set-row"><div><div class="set-label">Keep metadata</div><div class="set-desc">Preserve EXIF and IPTC</div></div><label class="toggle"><input type="checkbox" id="set-caesium-meta"/><span class="toggle-track"></span></label></div>
             </div>
@@ -448,8 +498,10 @@
             <tr><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td><td>Add a folder to the queue</td><td></td></tr>
             <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd></td><td>Add individual images</td><td></td></tr>
             <tr><td><kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Paste an image or files</td><td></td></tr>
+            <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous / next image on Enhance</td><td></td></tr>
+            <tr><td><kbd>Del</kbd></td><td>Skip the selected image</td><td></td></tr>
             <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Start the pipeline</td><td></td></tr>
-            <tr><td><kbd>Ctrl</kbd> + <kbd>1</kbd> … <kbd>3</kbd></td><td>Switch between pages</td><td></td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>1</kbd> to <kbd>5</kbd></td><td>Switch between pages</td><td></td></tr>
             <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Compare view: previous / next result</td><td></td></tr>
             <tr><td><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></td><td>Compare view: move the divider</td><td></td></tr>
             <tr><td><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd> <kbd>1</kbd></td><td>Compare view: zoom in, out, fit, actual pixels</td><td></td></tr>

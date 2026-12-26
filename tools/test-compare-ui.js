@@ -74,7 +74,7 @@ app.whenReady().then(async () => {
   try {
     await sleep(1200);
     await waitFor(`document.getElementById('sidebar-version').textContent.indexOf('v')>=0`);
-    await js(`document.getElementById('setup-overlay').style.display='none'; null`);
+    await js(`document.getElementById('setup-overlay').style.display='none'; navigateTo('dashboard'); null`);
     await js(`renderGallery(${JSON.stringify(pairs.map(p => ({ original: p.original, upscaled: p.upscaled, compressed: '' })))}); openCompareAt(0); null`);
     await waitFor(`document.getElementById('cmp-img-base').naturalWidth === 1600 && cmpView.natW === 1600`);
     await sleep(200);

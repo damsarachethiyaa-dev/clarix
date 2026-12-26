@@ -305,6 +305,7 @@ async function init() {
   wireDashboard();
   wireStage();
   wireRecentRuns();
+  wireHome();
   wireSettings();
   wireUpdates();
   wireCompareModal();
@@ -325,8 +326,10 @@ async function init() {
   outputMode = settings.outputMode === 'keep' ? 'keep' : 'replace';
   populateSettingsForm();
   refreshRecentRuns();
+  renderPresets();
   setMode(pipelineMode);
   setOutputMode(outputMode);
+  if (settings.startPage === 'dashboard') navigateTo('dashboard');
   syncNavIndicator();
 
   if (settings.restoreSession && Array.isArray(settings.savedInputQueue) && settings.savedInputQueue.length) {
@@ -342,7 +345,7 @@ async function init() {
     $('upd-current').textContent = `v${v}`;
   });
   loadModels(settings.upscaylModel);
-  loadGpus(settings.upscaylGpu);
+  loadGpus(settings.upscaylGpu).then(renderPc);
 }
 
 // ─── Titlebar / nav ─────────────────────────────────────────────────────────
@@ -370,6 +373,8 @@ function wireExternalLinks() {
     el.addEventListener('click', () => window.clarix.openExternal(el.dataset.link));
   });
 }
+const PAGES = ['home', 'dashboard', 'history', 'settings', 'about'];
+
 function wireShortcuts() {
   document.addEventListener('keydown', (e) => {
     const compareOpen = !$('compare-modal').classList.contains('hidden');
@@ -388,15 +393,18 @@ function wireShortcuts() {
       if (e.key === '0') { e.preventDefault(); compareFit(); return; }
       if (e.key === '1') { e.preventDefault(); compareActual(); return; }
     }
+    if (!compareOpen && !e.ctrlKey && !e.altKey && $('page-dashboard').classList.contains('active') && !openSelect
+      && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); stepStage(e.key === 'ArrowLeft' ? -1 : 1); return; }
+      if (e.key === 'Delete' && stageSelected) { e.preventDefault(); skipImage(stageSelected); return; }
+    }
     if (!e.ctrlKey || e.altKey || e.shiftKey) return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
     const key = e.key.toLowerCase();
     if (key === 'enter') { e.preventDefault(); if (!$('btn-start').disabled) onStartPipeline(); }
     else if (key === 'o' && !typing) { e.preventDefault(); onBrowse(); }
     else if (key === 'i' && !typing) { e.preventDefault(); onAddImages(); }
-    else if (key === '1') { e.preventDefault(); navigateTo('dashboard'); }
-    else if (key === '2') { e.preventDefault(); navigateTo('settings'); }
-    else if (key === '3') { e.preventDefault(); navigateTo('about'); }
+    else if (PAGES[Number(key) - 1]) { e.preventDefault(); navigateTo(PAGES[Number(key) - 1]); }
   });
 }
 
@@ -687,6 +695,7 @@ function wireWindowDrop() {
 
 function setMode(mode) {
   const changed = mode !== pipelineMode;
+  settings.pipelineMode = mode;
   if (changed) fadeIn($('spec'), 450, 5);
   pipelineMode = mode;
   if (changed) clearPreviews();
@@ -744,6 +753,7 @@ function addPaths(items, doScan = true) {
   updateInputDisplay();
   persistQueue();
   if (items.length && !added) toast('Already in the queue', 'info');
+  if (items.length) navigateTo('dashboard'); // wherever they came from, this is where they show
   if (doScan) scanAll();
 }
 function removePath(target) {
@@ -825,6 +835,8 @@ async function scanAll() {
   if (!queue.length) {
     scannedImages = [];
     lastResults = [];
+    skipped.clear();
+    renderSkipped(0);
     renderStage();
     $('btn-start').disabled = true;
     $('stats-row').classList.add('hidden');
@@ -839,7 +851,9 @@ async function scanAll() {
   const r = await window.clarix.scanInputs(queue, settings.recursive);
   if (token !== scanToken) return;
   pathCounts = r.perPath || {};
-  const all = r.images || [];
+  const found = r.images || [];
+  const all = found.filter(i => !skipped.has(i.path));
+  renderSkipped(found.length - all.length);
   scannedImages = all;
   btn.disabled = pipelineRunning;
   btn.classList.remove('is-busy');
@@ -849,7 +863,7 @@ async function scanAll() {
   if (!all.length) {
     $('btn-start').disabled = true;
     $('stats-row').classList.add('hidden');
-    toast('No supported images found in the selection', 'error');
+    toast(found.length ? 'Every image is skipped' : 'No supported images found in the selection', found.length ? 'info' : 'error');
     refreshIdleDock(true);
     return;
   }
@@ -896,7 +910,7 @@ const resultFor = (original) => resultEntry(original).upscaled || resultEntry(or
 
 // ── Preview one image ──
 const PREVIEW_KEYS = ['upscaylModel', 'upscaylScale', 'upscaylFormat', 'upscaylTta', 'upscaylTileSize', 'upscaylGpu', 'modelsPath', 'pipelineMode',
-  'caesiumQuality', 'caesiumFormat', 'caesiumLossless', 'caesiumKeepMeta', 'caesiumMaxKb'];
+  'caesiumQuality', 'caesiumFormat', 'caesiumLossless', 'caesiumKeepMeta', 'caesiumMaxKb', 'caesiumLongEdge'];
 const previews = new Map();
 let previewBusy = false;
 let previewEpoch = 0; // moves on whenever the settings behind a preview change
@@ -932,6 +946,15 @@ async function tryCurrent() {
   if (stageSelected === file) showOnStage(file);
 }
 
+// What the current settings will make of an image this size.
+function predictSize(w, h) {
+  if (pipelineMode !== 'compress') { const n = Number(settings.upscaylScale || 4); w *= n; h *= n; }
+  const edge = pipelineMode === 'upscale' ? 0 : Number(settings.caesiumLongEdge) || 0;
+  const side = Math.max(w, h);
+  if (edge && side > edge) { w = Math.round(w * edge / side); h = Math.round(h * edge / side); }
+  return [w, h];
+}
+
 function updateStageSize() {
   const a = $('stage-after'), b = $('stage-before');
   const dim = (w, h) => (w ? `${numFmt(w)} × ${numFmt(h)}` : '');
@@ -942,10 +965,9 @@ function updateStageSize() {
     const before = dim(b.naturalWidth, b.naturalHeight);
     if (before && before !== after) text = `${before} → ${after}`;
     if (preview) text += ` · ${byteFmt(preview.originalSize)} → ${byteFmt(preview.size)}`;
-  } else if (after && pipelineMode !== 'compress') {
-    // What the run will make of it.
-    const n = Number(settings.upscaylScale || 4);
-    text = `${after}, becomes ${dim(a.naturalWidth * n, a.naturalHeight * n)}`;
+  } else if (after) {
+    const [w, h] = predictSize(a.naturalWidth, a.naturalHeight);
+    if (w !== a.naturalWidth) text = `${after}, becomes ${dim(w, h)}`;
   }
   $('stage-size').textContent = text;
 }
@@ -961,7 +983,7 @@ const MODEL_NOTES = {
   'high-fidelity-4x': 'Stays close to the original',
 };
 // Each control here drives the matching one in Settings, which does the saving.
-const RUN_CONTROLS = { 'run-model': 'set-upscayl-model', 'run-scale': 'set-upscayl-scale', 'run-format': 'set-upscayl-format', 'run-final': 'set-caesium-format', 'run-limit': 'set-caesium-max', 'run-quality': 'set-caesium-quality' };
+const RUN_CONTROLS = { 'run-model': 'set-upscayl-model', 'run-scale': 'set-upscayl-scale', 'run-format': 'set-upscayl-format', 'run-final': 'set-caesium-format', 'run-edge': 'set-caesium-edge', 'run-limit': 'set-caesium-max', 'run-quality': 'set-caesium-quality' };
 
 function wireRunControls() {
   for (const [mine, theirs] of Object.entries(RUN_CONTROLS)) {
@@ -1010,6 +1032,9 @@ function renderStage() {
   const images = scannedImages.slice(0, STRIP_LIMIT);
   strip.textContent = '';
   $('files-hint').classList.toggle('hidden', !!images.length);
+  const hidden = scannedImages.length - images.length;
+  $('strip-more').classList.toggle('hidden', !hidden);
+  $('strip-more').textContent = `${numFmt(hidden)} more in this run`;
   $('stage').classList.toggle('hidden', !images.length);
   if (!images.length) {
     stageSelected = '';
@@ -1028,6 +1053,7 @@ function renderStage() {
     img.alt = '';
     tile.appendChild(img);
     tile.addEventListener('click', () => showOnStage(image.path));
+    tile.addEventListener('contextmenu', (e) => { e.preventDefault(); showOnStage(image.path); openImageMenu(e, image.path); });
     strip.appendChild(tile);
     window.clarix.getThumbnail(image.path).catch(() => null).then(url => { img.src = url || fileUrl(image.path); });
   }
@@ -1040,7 +1066,7 @@ function renderStage() {
 function renderSpec() {
   const up = pipelineMode !== 'compress', down = pipelineMode !== 'upscale';
   const lossless = !!settings.caesiumLossless, limit = Number(settings.caesiumMaxKb) || 0;
-  for (const [name, on] of [['model', up], ['size', up], ['format', up && !down], ['final', down], ['quality', down], ['limit', down && !lossless]]) {
+  for (const [name, on] of [['model', up], ['size', up], ['format', up && !down], ['edge', down], ['final', down], ['quality', down], ['limit', down && !lossless]]) {
     document.querySelector(`[data-spec="${name}"]`).classList.toggle('hidden', !on);
   }
   for (const [mine, theirs] of Object.entries(RUN_CONTROLS)) {
@@ -1052,6 +1078,7 @@ function renderSpec() {
     to.value = from.value;
     to._pfSync?.();
   }
+  renderPresetPicker();
   $('run-model-note').textContent = MODEL_NOTES[$('run-model').value] || '';
   $('run-quality').disabled = lossless || limit > 0;
   $('run-quality-val').textContent = lossless ? 'Lossless' : limit > 0 ? 'Set by limit' : $('run-quality').value;
@@ -1189,14 +1216,17 @@ const RECENT_SHOWN = 5;
 
 function wireRecentRuns() {
   $('btn-clear-history').addEventListener('click', async () => {
-    renderRecentRuns(await window.clarix.clearRunHistory());
+    if (!allRuns.length || !window.confirm('Clear the whole history?\n\nYour images are not touched.')) return;
+    allRuns = await window.clarix.clearRunHistory();
+    renderRecentRuns(allRuns);
   });
 }
 
 async function refreshRecentRuns() {
   let runs = [];
   try { runs = await window.clarix.getRunHistory(); } catch {}
-  renderRecentRuns(runs);
+  allRuns = Array.isArray(runs) ? runs : [];
+  renderRecentRuns(allRuns);
 }
 
 function whenFmt(at, now = Date.now()) {
@@ -1214,9 +1244,13 @@ function whenFmt(at, now = Date.now()) {
 function renderRecentRuns(runs) {
   runs = Array.isArray(runs) ? runs : [];
   $('recent-card').classList.toggle('hidden', !runs.length);
-  const list = $('recent-list');
-  list.textContent = '';
-  for (const r of runs.slice(0, RECENT_SHOWN)) {
+  $('home-empty').classList.toggle('hidden', !!runs.length);
+  $('recent-list').replaceChildren(...runs.slice(0, RECENT_SHOWN).map(r => runRow(r, false)));
+  renderTotals(runs);
+  renderHistory();
+}
+
+function runRow(r, full) {
     const li = document.createElement('li');
     li.className = 'recent-item';
 
@@ -1231,7 +1265,7 @@ function renderRecentRuns(runs) {
     meta.className = 'recent-meta';
     const parts = [`${numFmt(r.images)} ${r.images === 1 ? 'image' : 'images'}`, MODE_LABELS[r.mode] || MODE_LABELS.both];
     if (r.savedPct > 0) parts.push(`saved ${r.savedPct}%`);
-    if (r.durationMs) parts.push(fmtDuration(r.durationMs));
+    if (r.durationMs) parts.push(fmtTook(r.durationMs));
     meta.textContent = parts.join(' · ');
     if (r.failed) {
       const f = document.createElement('span');
@@ -1256,9 +1290,239 @@ function renderRecentRuns(runs) {
     open.title = exists ? dir : 'This output folder no longer exists';
     open.addEventListener('click', () => window.clarix.openFolder(dir));
 
-    li.append(main, when, open);
-    list.appendChild(li);
+    const cover = document.createElement('img');
+    cover.className = 'recent-cover';
+    cover.alt = '';
+    if (r.cover) window.clarix.getThumbnail(r.cover).catch(() => null).then(url => { if (url) cover.src = url; });
+
+    li.append(cover, main);
+    if (!full) { main.appendChild(when); li.append(open); return li; }
+
+    const again = document.createElement('button');
+    again.className = 'btn btn-ghost btn-sm';
+    again.textContent = 'Use again';
+    again.title = 'Load the same images and settings';
+    again.disabled = !r.paths.length;
+    again.addEventListener('click', () => useRunAgain(r));
+    const drop = document.createElement('button');
+    drop.className = 'queue-item-remove';
+    drop.setAttribute('aria-label', 'Remove from history');
+    drop.title = 'Remove from history';
+    drop.innerHTML = '<svg width="13" height="13"><use href="#ic-x"/></svg>';
+    drop.addEventListener('click', async () => { allRuns = await window.clarix.removeRun(r.at); renderRecentRuns(allRuns); });
+    li.append(when, again, open, drop);
+    return li;
+}
+
+// ─── Home, history and presets ──────────────────────────────────────────────
+let allRuns = [];
+
+function renderHistory() {
+  const q = $('history-search').value.trim().toLowerCase();
+  const runs = q ? allRuns.filter(r => [...r.inputs, ...r.paths].some(p => p.toLowerCase().includes(q))) : allRuns;
+  $('history-list').replaceChildren(...runs.map(r => runRow(r, true)));
+  $('history-empty').classList.toggle('hidden', !!runs.length);
+  $('history-empty').textContent = allRuns.length ? 'No run matches that name.' : 'Nothing here yet. Finished runs are listed with their images and settings.';
+  $('btn-clear-history').disabled = !allRuns.length;
+}
+
+function renderTotals(runs) {
+  $('totals-card').classList.toggle('hidden', !runs.length);
+  const sum = (k) => runs.reduce((n, r) => n + (r[k] || 0), 0);
+  $('total-images').textContent = numFmt(sum('images'));
+  $('total-saved').textContent = byteFmt(sum('savedBytes'));
+  $('total-time').textContent = fmtTook(sum('durationMs'));
+}
+
+function renderPc(gpus) {
+  const card = (gpus || []).find(g => !g.isIntegrated) || (gpus || [])[0];
+  $('pc-gpu').textContent = card ? card.name : 'None found';
+  $('pc-models').textContent = String($('set-upscayl-model').options.length);
+}
+
+async function useRunAgain(run) {
+  if (pipelineRunning) { toast('Wait for the current run to finish first.', 'info'); return; }
+  if (run.settings) await applyRunSettings({ ...run.settings, pipelineMode: run.mode });
+  queue = [];
+  skipped.clear();
+  addPaths(run.paths, true);
+}
+
+const NONE = { caesiumLossless: false, caesiumMaxKb: 0, caesiumLongEdge: 0 };
+const TASKS = [
+  { name: 'Make photos bigger', note: '4× larger with added detail', settings: { pipelineMode: 'upscale', upscaylModel: 'upscayl-standard-4x', upscaylScale: '4', upscaylFormat: 'png' } },
+  { name: 'Make drawings bigger', note: '4× for anime, art and logos', settings: { pipelineMode: 'upscale', upscaylModel: 'digital-art-4x', upscaylScale: '4', upscaylFormat: 'png' } },
+  { name: 'Get ready for a website', note: 'WebP, 1920 px at most', settings: { ...NONE, pipelineMode: 'compress', caesiumFormat: 'webp', caesiumQuality: 80, caesiumLongEdge: 1920 } },
+  { name: 'Fit an email or form', note: 'JPEG, each under 500 KB', settings: { ...NONE, pipelineMode: 'compress', caesiumFormat: 'jpeg', caesiumMaxKb: 500 } },
+  { name: 'Save disk space', note: 'Same size and format, smaller files', settings: { ...NONE, pipelineMode: 'compress', caesiumFormat: 'same', caesiumQuality: 82 } },
+  { name: 'Turn into 4K wallpaper', note: 'Upscaled, then 3840 px at most', settings: { ...NONE, pipelineMode: 'both', upscaylModel: 'upscayl-standard-4x', upscaylScale: '4', upscaylFormat: 'png', caesiumFormat: 'jpeg', caesiumQuality: 92, caesiumLongEdge: 3840 } },
+];
+const myPresets = () => settings.presets || [];
+const RUN_KEYS = ['upscaylModel', 'upscaylScale', 'upscaylFormat', 'caesiumQuality', 'caesiumFormat', 'caesiumLossless', 'caesiumMaxKb', 'caesiumLongEdge'];
+const matchesPreset = (p) => Object.entries(p.settings).every(([k, v]) => String(k === 'pipelineMode' ? pipelineMode : settings[k]) === String(v));
+
+async function applyRunSettings(values) {
+  const res = await window.clarix.saveSettings(values);
+  settings = res.settings;
+  populateSettingsForm();
+  $('set-upscayl-model').value = settings.upscaylModel;
+  syncSelects();
+  setMode(settings.pipelineMode);
+  clearPreviews();
+  refreshIdleDock(true);
+}
+
+function presetTile(p, onRemove) {
+  const tile = document.createElement('div');
+  tile.className = 'task';
+  const go = document.createElement('button');
+  go.className = 'task-go';
+  const name = document.createElement('span');
+  name.className = 'task-name';
+  name.textContent = p.name;
+  const note = document.createElement('span');
+  note.className = 'task-note';
+  note.textContent = p.note;
+  go.append(name, note);
+  go.addEventListener('click', async () => {
+    if (pipelineRunning) { toast('Wait for the current run to finish first.', 'info'); return; }
+    await applyRunSettings(p.settings);
+    navigateTo('dashboard');
+  });
+  tile.appendChild(go);
+  if (onRemove) {
+    const x = document.createElement('button');
+    x.className = 'queue-item-remove';
+    x.title = 'Delete preset';
+    x.setAttribute('aria-label', `Delete preset ${p.name}`);
+    x.innerHTML = '<svg width="13" height="13"><use href="#ic-x"/></svg>';
+    x.addEventListener('click', onRemove);
+    tile.appendChild(x);
   }
+  return tile;
+}
+
+function presetNote(s) {
+  const parts = [MODE_LABELS[s.pipelineMode] || ''];
+  if (s.pipelineMode !== 'compress') parts.push(`${s.upscaylScale}×`);
+  if (s.pipelineMode !== 'upscale') {
+    if (s.caesiumFormat && s.caesiumFormat !== 'same') parts.push(s.caesiumFormat === 'webp' ? 'WebP' : s.caesiumFormat.toUpperCase());
+    if (s.caesiumLongEdge) parts.push(`${s.caesiumLongEdge} px`);
+    if (s.caesiumMaxKb) parts.push(`under ${s.caesiumMaxKb >= 1000 ? s.caesiumMaxKb / 1000 + ' MB' : s.caesiumMaxKb + ' KB'}`);
+  }
+  return parts.join(', ');
+}
+
+function renderPresets() {
+  $('my-presets').classList.toggle('hidden', !myPresets().length);
+  $('preset-list').replaceChildren(...myPresets().map((p, i) => presetTile({ ...p, note: presetNote(p.settings) }, async () => {
+    const res = await window.clarix.saveSettings({ presets: myPresets().filter((_, n) => n !== i) });
+    settings = res.settings;
+    renderPresets();
+    renderPresetPicker();
+  })));
+}
+
+function renderPresetPicker() {
+  const sel = $('run-preset');
+  const all = [...TASKS, ...myPresets()];
+  const current = all.findIndex(matchesPreset);
+  sel.replaceChildren(new Option('Custom', ''), ...all.map((p, i) => new Option(p.name, String(i))));
+  sel.value = current < 0 ? '' : String(current);
+  sel._pfSync?.();
+  $('btn-save-preset').classList.toggle('hidden', current >= 0 || !$('preset-form').classList.contains('hidden'));
+}
+
+async function savePreset(e) {
+  e.preventDefault();
+  const name = $('preset-name').value.trim();
+  if (!name) { $('preset-name').focus(); return; }
+  const values = { pipelineMode };
+  for (const k of RUN_KEYS) values[k] = settings[k];
+  const others = myPresets().filter(p => p.name.toLowerCase() !== name.toLowerCase());
+  const res = await window.clarix.saveSettings({ presets: [...others, { name, settings: values }] });
+  settings = res.settings;
+  $('preset-name').value = '';
+  $('preset-form').classList.add('hidden');
+  renderPresets();
+  renderPresetPicker();
+  toast(`Saved "${name}"`, 'success');
+}
+
+function wireHome() {
+  $('home-folder').addEventListener('click', onBrowse);
+  $('home-images').addEventListener('click', onAddImages);
+  $('btn-all-runs').addEventListener('click', () => navigateTo('history'));
+  $('history-search').addEventListener('input', renderHistory);
+  $('task-list').replaceChildren(...TASKS.map(t => presetTile(t)));
+  $('run-preset').addEventListener('change', () => {
+    const p = [...TASKS, ...myPresets()][Number($('run-preset').value)];
+    if ($('run-preset').value !== '' && p) applyRunSettings(p.settings); else renderPresetPicker();
+  });
+  $('btn-save-preset').addEventListener('click', () => { $('preset-form').classList.remove('hidden'); $('btn-save-preset').classList.add('hidden'); $('preset-name').focus(); });
+  $('preset-form').addEventListener('submit', savePreset);
+  $('preset-name').addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('preset-form').classList.add('hidden'); renderPresetPicker(); } });
+  $('btn-unskip').addEventListener('click', () => { if (pipelineRunning) return; skipped.clear(); scanAll(); });
+  document.addEventListener('click', closeImageMenu);
+  window.addEventListener('blur', closeImageMenu);
+  // One place says whether the app is ready; Home repeats it.
+  const status = () => {
+    const badge = $('pipeline-status-badge');
+    $('pc-status').textContent = pipelineRunning ? 'Working' : badge.textContent === 'Setup needed' ? 'Setup needed' : 'Ready';
+  };
+  new MutationObserver(status)
+    .observe($('pipeline-status-badge'), { childList: true, characterData: true, subtree: true });
+  status();
+}
+
+// ── Skipping images ──
+const skipped = new Set();
+
+function renderSkipped(n) {
+  $('skip-note').classList.toggle('hidden', !n);
+  $('skip-text').textContent = `${numFmt(n)} skipped`;
+}
+
+function skipImage(file) {
+  if (pipelineRunning) return;
+  const at = scannedImages.findIndex(i => i.path === file);
+  skipped.add(file);
+  stageSelected = (scannedImages[at + 1] || scannedImages[at - 1] || {}).path || '';
+  scanAll();
+}
+
+function stepStage(dir) {
+  const shown = scannedImages.slice(0, STRIP_LIMIT);
+  const next = shown[shown.findIndex(i => i.path === stageSelected) + dir];
+  if (!next) return;
+  showOnStage(next.path);
+  $('strip').querySelector('.active')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function closeImageMenu() { $('image-menu')?.remove(); }
+
+function openImageMenu(e, file) {
+  closeImageMenu();
+  const menu = document.createElement('div');
+  menu.id = 'image-menu';
+  menu.className = 'sel-menu image-menu';
+  menu.setAttribute('role', 'menu');
+  const add = (label, fn, off) => {
+    const b = document.createElement('button');
+    b.className = 'sel-opt';
+    b.setAttribute('role', 'menuitem');
+    b.textContent = label;
+    b.disabled = !!off;
+    b.addEventListener('click', fn);
+    menu.appendChild(b);
+  };
+  add('Try on this image', tryCurrent, pipelineRunning || previewBusy);
+  add('Open', () => window.clarix.openFile(file));
+  add('Show in folder', () => window.clarix.showInFolder(file));
+  add('Skip this image', () => skipImage(file), pipelineRunning);
+  document.body.appendChild(menu);
+  menu.style.left = `${Math.min(e.clientX, window.innerWidth - menu.offsetWidth - 8)}px`;
+  menu.style.top = `${Math.min(e.clientY, window.innerHeight - menu.offsetHeight - 8)}px`;
 }
 
 // ─── Pipeline run ───────────────────────────────────────────────────────────
@@ -1300,7 +1564,7 @@ async function onStartPipeline() {
   try {
     const s = await window.clarix.getSettings();
     s.pipelineMode = pipelineMode;
-    const result = await window.clarix.startPipeline({ queue, settings: s });
+    const result = await window.clarix.startPipeline({ queue, settings: s, skip: [...skipped] });
     // pipelineRunning is still true only when no progress event reported the
     // failure first — otherwise this would surface the same error twice.
     if (result && !result.success && !result.cancelled && pipelineRunning) {
@@ -1345,6 +1609,7 @@ function setRunningUI(running, paused) {
   for (const id of ['btn-browse', 'btn-browse-files', 'btn-clear-queue']) $(id).disabled = running;
   document.querySelectorAll('#mode-seg .seg-btn, .queue-item-remove').forEach(b => { b.disabled = running; });
   $('btn-scan').disabled = running || !queue.length;
+  if (!running) $('pc-status').textContent = 'Ready';
   syncInstallButton();
 }
 
@@ -1416,6 +1681,7 @@ function onPipelineDone(result) {
     for (const f of result.failures || []) log(`Failed: ${f.path.split(/[\\/]/).pop()} — ${f.reason}`, 'log-err');
   }
   if (settings.soundOnComplete) playChime();
+  if (settings.whenDone === 'open' && lastRunDir) window.clarix.openFolder(lastRunDir);
 }
 
 function finishRun(kind, detail) {
@@ -1829,6 +2095,10 @@ const SETTING_FIELDS = [
   { id: 'set-upscayl-gpu',      key: 'upscaylGpu',       type: 'select' },
   { id: 'set-upscayl-tile',     key: 'upscaylTileSize',  type: 'text', validate: validateTile },
   { id: 'set-upscayl-tta',      key: 'upscaylTta',       type: 'check' },
+  { id: 'set-caesium-edge',     key: 'caesiumLongEdge',  type: 'select' },
+  { id: 'set-keep-dates',       key: 'keepDates',        type: 'check' },
+  { id: 'set-when-done',        key: 'whenDone',         type: 'select' },
+  { id: 'set-start-page',       key: 'startPage',        type: 'select' },
   { id: 'set-caesium-max',      key: 'caesiumMaxKb',       type: 'select' },
   { id: 'set-caesium-quality',  key: 'caesiumQuality',   type: 'range' },
   { id: 'set-caesium-format',   key: 'caesiumFormat',    type: 'select' },
@@ -2017,6 +2287,10 @@ function populateSettingsForm() {
   $('set-upscayl-tile').value = settings.upscaylTileSize || '0';
   $('set-upscayl-tta').checked = !!settings.upscaylTta;
   $('set-caesium-max').value = String(settings.caesiumMaxKb || 0);
+  $('set-caesium-edge').value = String(settings.caesiumLongEdge || 0);
+  $('set-keep-dates').checked = !!settings.keepDates;
+  $('set-when-done').value = settings.whenDone || 'nothing';
+  $('set-start-page').value = settings.startPage || 'home';
   $('set-caesium-quality').value = settings.caesiumQuality !== undefined ? settings.caesiumQuality : 82;
   $('set-caesium-quality-val').textContent = $('set-caesium-quality').value;
   $('set-caesium-format').value = settings.caesiumFormat || 'same';

@@ -20,6 +20,13 @@ const tileSize = (v) => {
   return Number.isFinite(n) && n >= 0 && n <= 4096 ? String(n) : undefined;
 };
 
+// Presets the user saved: a name plus the run settings it stands for.
+const PRESET_KEYS = ['pipelineMode', 'upscaylModel', 'upscaylScale', 'upscaylFormat', 'caesiumQuality', 'caesiumFormat', 'caesiumLossless', 'caesiumMaxKb', 'caesiumLongEdge'];
+const pickRun = (o) => Object.fromEntries(PRESET_KEYS.filter(k => o && ['string', 'number', 'boolean'].includes(typeof o[k])).map(k => [k, o[k]]));
+const presetList = (v) => (Array.isArray(v) ? v
+  .filter(p => p && typeof p.name === 'string' && p.name.trim() && p.settings && typeof p.settings === 'object')
+  .slice(0, 30).map(p => ({ name: p.name.trim().slice(0, 40), settings: pickRun(p.settings) })) : undefined);
+
 // [store key, setting name, default, sanitiser — undefined means "reject"]
 /** @type {Array<[string, string, () => any, (v: any) => any]>} */
 const SETTINGS_MAP = [
@@ -34,6 +41,7 @@ const SETTINGS_MAP = [
   ['caesium.format',    'caesiumFormat',    () => 'same', oneOf(['same', 'jpeg', 'png', 'webp'])],
   ['caesium.lossless',  'caesiumLossless',  () => false, bool],
   ['caesium.maxKb',     'caesiumMaxKb',     () => 0, int(0, 102400)],
+  ['caesium.longEdge',  'caesiumLongEdge',  () => 0, int(0, 16384)],
   ['caesium.keepMeta',  'caesiumKeepMeta',  () => false, bool],
 
   // Defaults are the real defaults — not the stored value read back, which is
@@ -55,12 +63,16 @@ const SETTINGS_MAP = [
   ['app.soundOnComplete',  'soundOnComplete',  () => false, bool],
   ['app.autoCheckUpdates', 'autoCheckUpdates', () => true, bool],
   ['app.outputMode',       'outputMode',       () => 'replace', oneOf(['replace', 'keep'])],
+  ['app.keepDates',        'keepDates',        () => false, bool],
+  ['app.whenDone',         'whenDone',         () => 'nothing', oneOf(['nothing', 'open'])],
+  ['app.startPage',        'startPage',        () => 'home', oneOf(['home', 'dashboard'])],
+  ['app.presets',          'presets',          () => [], presetList],
   ['app.restoreSession',   'restoreSession',   () => false, bool],
   ['app.confirmOnExit',    'confirmOnExit',    () => true, bool],
 ];
 
 // Keys that are app state rather than user preference — untouched by "reset to defaults".
-const PRESERVED_ON_RESET = new Set(['app.setupDone', 'app.inputQueue', 'app.gpuCache', 'app.windowBounds']);
+const PRESERVED_ON_RESET = new Set(['app.setupDone', 'app.inputQueue', 'app.presets', 'app.gpuCache', 'app.windowBounds']);
 
 function getSettings() {
   const out = {};
@@ -90,4 +102,4 @@ function resetSettings() {
   return getSettings();
 }
 
-module.exports = { getSettings, saveSettings, resetSettings, SETTINGS_MAP };
+module.exports = { pickRun, getSettings, saveSettings, resetSettings, SETTINGS_MAP };

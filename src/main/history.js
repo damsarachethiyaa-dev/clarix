@@ -8,7 +8,8 @@ const fs = require('fs');
 const path = require('path');
 
 const KEY = 'app.runHistory';
-const MAX_RUNS = 20;
+const MAX_RUNS = 200;
+const MAX_PATHS = 50;
 const MODES = ['both', 'upscale', 'compress'];
 
 const count = (n) => (Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0);
@@ -24,6 +25,11 @@ function clean(e) {
     inputCount: count(e.inputCount),
     images: count(e.images),
     failed: count(e.failed),
+    // What "Use again" needs: the full inputs and the settings of that run.
+    paths: Array.isArray(e.paths) ? e.paths.filter(s => typeof s === 'string').slice(0, MAX_PATHS) : [],
+    settings: e.settings && typeof e.settings === 'object' && !Array.isArray(e.settings) ? e.settings : null,
+    cover: text(e.cover),
+    savedBytes: count(e.savedBytes),
     savedPct: Number.isFinite(e.savedPct) ? Math.round(e.savedPct) : null,
     durationMs: count(e.durationMs),
     upscaledDir: text(e.upscaledDir),
@@ -31,7 +37,7 @@ function clean(e) {
   };
 }
 
-function entryFor(result, { queue = [], mode = 'both' } = {}, now = Date.now()) {
+function entryFor(result, { queue = [], mode = 'both', settings = null } = {}, now = Date.now()) {
   return clean({
     at: now,
     mode,
@@ -39,6 +45,11 @@ function entryFor(result, { queue = [], mode = 'both' } = {}, now = Date.now()) 
     inputCount: queue.length,
     images: Array.isArray(result.results) ? result.results.length : Math.max(result.upscaledCount || 0, result.compressedCount || 0),
     failed: result.failedCount,
+    paths: queue,
+    settings,
+    // The original, not the output: a later run may replace the output file.
+    cover: result.results?.[0]?.original,
+    savedBytes: result.savedPct > 0 ? result.beforeSize - result.afterSize : 0,
     savedPct: result.savedPct,
     durationMs: result.durationMs,
     upscaledDir: result.upscaledDir,
@@ -64,6 +75,8 @@ function list(store) {
   return read(store).map(e => ({ ...e, upscaledExists: isDir(e.upscaledDir), compressedExists: isDir(e.compressedDir) }));
 }
 
+function remove(store, at) { store.set(KEY, read(store).filter(e => e.at !== at)); }
+
 function clear(store) { store.set(KEY, []); }
 
-module.exports = { record, list, clear, entryFor, MAX_RUNS };
+module.exports = { record, remove, list, clear, entryFor, MAX_RUNS };

@@ -44,6 +44,12 @@ function estimateOutput(items, s) {
       upscaled += source;
     }
     if (mode !== 'upscale') {
+      // Shrinking to a longest side removes pixels before the file is written.
+      const edge = Number(s.caesiumLongEdge) || 0;
+      if (edge > 0 && it.width && it.height) {
+        const side = Math.max(it.width, it.height) * (mode === 'compress' ? 1 : scale);
+        if (side > edge) px *= (edge / side) ** 2;
+      }
       const target = s.caesiumFormat && s.caesiumFormat !== 'same' ? extFormat(s.caesiumFormat) : format;
       if (s.caesiumLossless) {
         // Lossless keeps the size in the same format; into PNG it's a full-size PNG.

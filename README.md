@@ -8,6 +8,9 @@ Clarix upscales images up to 4x with [upscayl-ncnn](https://github.com/upscayl/u
 
 - Whole folders or single images, with drag and drop
 - Upscale + compress, upscale only, or compress only
+- Home screen with ready-made tasks, your own presets, recent runs and totals
+- History of past runs that can be opened or used again
+- Resize to a longest side, skip single images, keep file dates
 - Try the settings on one image before running the batch
 - Model, scale, format, quality and a per-file size limit on the main screen
 - Paste a screenshot with Ctrl+V

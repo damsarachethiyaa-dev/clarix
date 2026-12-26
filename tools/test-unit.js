@@ -171,7 +171,7 @@ for (const [name, buf] of [
   check('names the inputs, not their paths', JSON.stringify(e.inputs) === '["Holiday","Wedding"]' && e.inputCount === 2);
   history.record(st, result({ results: [{}] }), { queue: ['C:/x'], mode: 'upscale' }, 2000);
   check('newest first', st.data['app.runHistory'][0].at === 2000);
-  for (let i = 0; i < 30; i++) history.record(st, result(), { queue: ['C:/x'] }, 3000 + i);
+  for (let i = 0; i < history.MAX_RUNS + 10; i++) history.record(st, result(), { queue: ['C:/x'] }, 3000 + i);
   check(`keeps the last ${history.MAX_RUNS}`, st.data['app.runHistory'].length === history.MAX_RUNS);
   const many = history.entryFor(result(), { queue: ['a', 'b', 'c', 'd', 'e'] });
   check('lists at most three inputs but counts all', many.inputs.length === 3 && many.inputCount === 5);

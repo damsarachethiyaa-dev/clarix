@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('clarix', {
   onPipelineProgress: (cb) => ipcRenderer.on('pipeline-progress', (e, data) => cb(data)),
   onPipelineDone: (cb) => ipcRenderer.on('pipeline-done', (e, data) => cb(data)),
   getRunHistory: () => ipcRenderer.invoke('get-run-history'),
+  removeRun: (at) => ipcRenderer.invoke('remove-run', at),
   clearRunHistory: () => ipcRenderer.invoke('clear-run-history'),
 
   // Settings & paths
