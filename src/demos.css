@@ -1,0 +1,91 @@
+/* Looping demos. The resting styles show the finished result, which is also what
+   people who turn animations off see. One loop is 8 seconds. */
+.demo { --loop: 8s; position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; background: #050505; border-radius: inherit; }
+:root[data-theme="light"] .demo { background: #dcdcdc; }
+.demo img { display: block; object-fit: cover; }
+.demo i, .demo b { display: block; }
+.demo *, .demo *::before, .demo *::after { animation-duration: var(--loop); animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1); animation-iteration-count: infinite; animation-delay: var(--at, 0s); }
+body.is-running .demo * { animation-play-state: paused; }
+
+.dm-tag { position: absolute; left: 8px; bottom: 8px; padding: 2px 7px; border-radius: 4px; background: rgba(0,0,0,0.78); color: #fff; font-size: 11px; font-variant-numeric: tabular-nums; }
+.dm-tag-a { opacity: 0; animation-name: dm-tag-a; } .dm-tag-b { background: #fff; color: #000; font-weight: 600; animation-name: dm-tag-b; } .dm-tag-c { left: auto; right: 8px; animation-name: dm-tag-c; }
+@keyframes dm-tag-a { 0%, 4% { opacity: 0; } 10%, 46% { opacity: 1; } 52%, 100% { opacity: 0; } }
+@keyframes dm-tag-b { 0%, 50% { opacity: 0; transform: translateY(5px); } 58%, 93% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes dm-tag-c { 0%, 72% { opacity: 0; transform: translateY(5px); } 80%, 93% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+/* a small picture grows, then a line passes over it and it turns sharp */
+.dm-grow { position: absolute; inset: 0; animation-name: dm-grow; }
+.dm-grow img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dm-sharp { animation-name: dm-sharp; }
+.dm-line { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; border-left: 2px solid #fff; opacity: 0; animation-name: dm-line; }
+@keyframes dm-grow { 0% { transform: scale(0.2); opacity: 0; } 5%, 11% { transform: scale(0.25); opacity: 1; } 32% { transform: scale(1.02); } 88% { transform: scale(1.14); opacity: 1; } 96%, 100% { transform: scale(1.15); opacity: 0; } }
+@keyframes dm-sharp { 0%, 36% { clip-path: inset(0 100% 0 0); } 66%, 100% { clip-path: inset(0 0 0 0); } }
+@keyframes dm-line { 0%, 35% { transform: translateX(0); opacity: 0; } 37% { opacity: 1; } 64% { opacity: 1; } 66%, 100% { transform: translateX(100%); opacity: 0; } }
+
+/* a photo lands in a web page */
+.dm-page { position: absolute; left: 14%; right: 14%; top: 12%; bottom: -8%; background: #f4f4f4; border-radius: 6px 6px 0 0; padding: 9% 7% 0; }
+.dm-dots { position: absolute; left: 8px; top: 6px; width: 5px; height: 5px; border-radius: 50%; background: #aaa; box-shadow: 9px 0 #aaa, 18px 0 #aaa; }
+.dm-page-photo { width: 100%; height: 52%; border-radius: 3px; animation-name: dm-land; }
+.dm-page b { height: 4px; margin-top: 6%; border-radius: 2px; background: #cfcfcf; transform-origin: left; animation-name: dm-write; }
+.dm-page b:nth-of-type(2) { margin-top: 4%; width: 82%; } .dm-page b:nth-of-type(3) { margin-top: 4%; width: 60%; }
+@keyframes dm-land { 0% { transform: translateY(-14%) scale(1.75); opacity: 0; } 10%, 34% { transform: translateY(-4%) scale(1.6); opacity: 1; } 56%, 92% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+@keyframes dm-write { 0%, 54% { transform: scaleX(0); } 72%, 94% { transform: scaleX(1); opacity: 1; } 100% { opacity: 0; } }
+
+/* too big for the envelope, then it fits */
+.dm-mail { position: absolute; inset: 0; animation-name: dm-mail; }
+.dm-mail-back, .dm-mail-front { position: absolute; left: 27%; right: 27%; bottom: 14%; height: 44%; border-radius: 5px; }
+.dm-mail-back { background: #8f8f8f; }
+.dm-mail-front { background: linear-gradient(to top right, #f1f1f1 50%, transparent 50.5%) left / 50% 100% no-repeat, linear-gradient(to top left, #f1f1f1 50%, transparent 50.5%) right / 50% 100% no-repeat, linear-gradient(#dedede, #dedede) bottom / 100% 42% no-repeat; }
+.dm-mail-photo { position: absolute; left: 34%; bottom: 20%; width: 32%; height: 34%; border-radius: 3px; animation-name: dm-post; }
+@keyframes dm-post { 0% { transform: translateY(-120%) scale(2); opacity: 0; } 8% { transform: translateY(-100%) scale(2); opacity: 1; } 20% { transform: translateY(-62%) scale(2); } 27% { transform: translateY(-84%) scale(2); } 34%, 38% { transform: translateY(-76%) scale(2); } 54%, 58% { transform: translateY(-112%) scale(0.95); } 76%, 100% { transform: none; opacity: 1; } }
+@keyframes dm-mail { 0%, 80% { transform: none; opacity: 1; } 95%, 100% { transform: translateX(70%); opacity: 0; } }
+
+/* the photo stays the same while the space it takes shrinks */
+.dm-space-photo { position: absolute; left: 22%; top: 11%; width: 56%; height: 54%; border-radius: 4px; animation-name: dm-stay; }
+.dm-disk { position: absolute; left: 22%; right: 22%; bottom: 20%; height: 6px; border-radius: 3px; background: rgba(128,128,128,0.4); overflow: hidden; }
+.dm-disk i { height: 100%; border-radius: 3px; background: #fff; transform: scaleX(0.24); transform-origin: left; animation-name: dm-disk; }
+:root[data-theme="light"] .dm-disk i { background: #000; }
+@keyframes dm-stay { 0% { opacity: 0; transform: translateY(6px); } 9%, 93% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes dm-disk { 0% { transform: scaleX(0); } 14%, 34% { transform: scaleX(1); } 60%, 100% { transform: scaleX(0.24); } }
+
+/* a small picture fills a monitor */
+.dm-screen { position: absolute; left: 15%; right: 15%; top: 10%; bottom: 23%; border: 3px solid #3a3a3a; border-radius: 6px; background: #111; overflow: hidden; }
+.dm-screen img { width: 100%; height: 100%; animation-name: dm-fill; }
+.dm-stand { position: absolute; left: 38%; right: 38%; bottom: 13%; height: 4px; border-radius: 2px; background: #3a3a3a; }
+.dm-stand::before { content: ''; position: absolute; left: 40%; right: 40%; bottom: 4px; height: 12px; background: #3a3a3a; }
+:root[data-theme="light"] .dm-screen { border-color: #222; } 
+@keyframes dm-fill { 0% { transform: scale(0.15); opacity: 0; } 8%, 20% { transform: scale(0.22); opacity: 1; } 52% { transform: scale(1); } 93% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1.06); opacity: 0; } }
+
+/* drop, press Start, done */
+.dm-drop { position: absolute; left: 24%; right: 24%; top: 10%; height: 56%; border: 1px dashed #777; border-radius: 5px; }
+.dm-how-photo, .dm-how-done { position: absolute; left: 24%; top: 10%; width: 52%; height: 56%; border-radius: 5px; }
+.dm-how-photo { animation-name: dm-how-photo; } .dm-how-done { animation-name: dm-how-done; }
+.dm-start { position: absolute; left: 38%; right: 38%; bottom: 11%; padding: 4px 0; border-radius: 4px; background: #fff; color: #000; text-align: center; font-size: 10.5px; font-weight: 600; animation-name: dm-press; }
+.dm-cursor { position: absolute; left: 52%; bottom: 7%; width: 12px; height: 16px; background: #fff; clip-path: polygon(0 0, 0 82%, 24% 64%, 42% 100%, 58% 92%, 42% 58%, 74% 58%); filter: drop-shadow(0 0 1px #000); opacity: 0; animation-name: dm-cursor; }
+@keyframes dm-how-photo { 0% { transform: translate(70%, -50%) scale(0.4); opacity: 0; } 8% { transform: translate(60%, -30%) scale(0.45); opacity: 1; } 28%, 92% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+@keyframes dm-how-done { 0%, 56% { clip-path: inset(0 100% 0 0); opacity: 1; } 78%, 93% { clip-path: inset(0 0 0 0); opacity: 1; } 100% { clip-path: inset(0 0 0 0); opacity: 0; } }
+@keyframes dm-press { 0%, 45% { transform: none; } 49% { transform: scale(0.9); } 54%, 100% { transform: none; } }
+@keyframes dm-cursor { 0% { transform: translate(90px, -110px); opacity: 0; } 8% { transform: translate(72px, -88px); opacity: 1; } 28%, 32% { transform: translate(4px, -70px); } 44%, 54% { transform: none; opacity: 1; } 66%, 100% { transform: translate(26px, 8px); opacity: 0; } }
+
+/* where demos sit */
+.task-list { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.task-go { padding: 0; gap: 0; overflow: hidden; }
+.task-go .demo { border-radius: 0; }
+#preset-list .task-name { padding-bottom: 0; } #preset-list .task-note { padding: 3px 12px 12px; }
+.task-go .task-name { padding: 10px 12px 11px; }
+.task .queue-item-remove { background: rgba(0,0,0,0.6); color: #fff; }
+.task:nth-child(2) { --at: -1.3s; } .task:nth-child(3) { --at: -2.6s; } .task:nth-child(4) { --at: -3.9s; } .task:nth-child(5) { --at: -5.2s; } .task:nth-child(6) { --at: -6.5s; }
+#home-empty .demo { border-radius: var(--radius-md); }
+#mode-demo .dm-grow img { object-position: 50% 78%; }
+#mode-demo { border-radius: var(--radius-md); } #mode-demo .demo { aspect-ratio: 16 / 8; }
+#empty-demo { width: min(420px, 70%); margin: 0 auto 20px; border-radius: var(--radius-lg); }
+/* the big one in the middle is enough until there are images */
+#page-dashboard:has(.dropzone[data-empty="true"]) #mode-demo { display: none; }
+@media (max-height: 700px) { #mode-demo { display: none; } }
+
+/* quality shown as bars instead of sentences */
+.meters { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; margin-top: 4px; font-size: 11.5px; color: var(--text-3); }
+.meters b { height: 4px; border-radius: 2px; background: var(--panel-2); overflow: hidden; }
+.meters b::after { content: ''; display: block; height: 100%; border-radius: 2px; background: var(--text-1); transform: scaleX(var(--fill, 0)); transform-origin: left; transition: transform var(--t-soft) var(--calm); }
+
+@media (prefers-reduced-motion: reduce) { .demo *, .demo *::before, .demo *::after { animation: none !important; } }

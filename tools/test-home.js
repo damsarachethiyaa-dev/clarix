@@ -66,6 +66,8 @@ app.whenReady().then(async () => {
     console.log('\nhome');
     check('opens on Home', (await page()) === 'page-home', await page());
     check('six tasks to start from', (await js(`document.querySelectorAll('#task-list .task').length`)) === 6);
+    check('each task has a moving demo', (await js(`[...document.querySelectorAll('#task-list .demo')].filter(d => d.getAnimations({ subtree: true }).length).length`)) === 6);
+    check('and every demo picture loads', await js(`Promise.all([...document.querySelectorAll('.demo img')].map(i => i.decode().then(() => true, () => false))).then(r => r.length > 5 && r.every(Boolean))`));
     check('says so when there are no runs', !(await js(`document.getElementById('home-empty').classList.contains('hidden')`)));
     await js(`[...document.querySelectorAll('#task-list .task-go')].find(b => /website/.test(b.textContent)).click(); null`);
     await waitFor(`document.getElementById('page-dashboard').classList.contains('active')`);
