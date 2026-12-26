@@ -11,6 +11,8 @@ Clarix upscales images up to 4x with [upscayl-ncnn](https://github.com/upscayl/u
 - Home screen with ready-made tasks, your own presets, recent runs and totals
 - History of past runs that can be opened or used again
 - Resize to a longest side, skip single images, keep file dates
+- Best quality by default: lossless output and an extra detail pass, with faster levels one click away
+- Phone photos stay the right way up
 - Try the settings on one image before running the batch
 - Model, scale, format, quality and a per-file size limit on the main screen
 - Paste a screenshot with Ctrl+V

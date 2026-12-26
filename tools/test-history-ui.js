@@ -79,7 +79,7 @@ app.whenReady().then(async () => {
     check('card is shown', !(await js(`document.getElementById('recent-card').classList.contains('hidden')`)));
     check('five most recent only', list.length === 5, list.length);
     check('inputs summarised', list[0].title === 'Holiday, Wedding +2 more', list[0].title);
-    check('what the run did', /^120 images · Upscale \+ Compress · saved 64% · 3:12 · 2 failed$/.test(list[0].meta), list[0].meta);
+    check('what the run did', /^120 images · Enlarge \+ compress · saved 64% · 3:12 · 2 failed$/.test(list[0].meta), list[0].meta);
     check('when, in plain words', list[0].when === '5 min ago' && /^Yesterday, /.test(list[1].when), `${list[0].when} / ${list[1].when}`);
     check('older runs by date', /\d/.test(list[2].when) && !/ago|Yesterday|Today/.test(list[2].when), list[2].when);
     check('a name is shown as text, never markup', list[1].title.startsWith('<img') &&
@@ -107,7 +107,7 @@ app.whenReady().then(async () => {
       await js(`document.getElementById('btn-start').click(); null`);
       await waitFor(`!pipelineRunning && document.querySelectorAll('#recent-list .recent-item').length === 1`, 60000);
       list = await rows();
-      check('the run is added', list[0].title === 'Beach trip' && /^3 images · Compress only/.test(list[0].meta), JSON.stringify(list[0]));
+      check('the run is added', list[0].title === 'Beach trip' && /^3 images · Compress/.test(list[0].meta), JSON.stringify(list[0]));
       check('its folder can be opened', list[0].disabled === false);
       const saved = store.get('app.runHistory', [])[0] || {};
       check('stored with its output folder', saved.compressedDir && fs.existsSync(saved.compressedDir), saved.compressedDir);

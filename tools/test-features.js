@@ -69,7 +69,7 @@ app.whenReady().then(async () => {
     await pick('run-limit', '100');
     await sleep(600);
     check('size limit is saved', store.get('caesium.maxKb') === 100, store.get('caesium.maxKb'));
-    check('quality is greyed out while a limit is set', await js(`document.getElementById('run-quality').disabled`));
+    check('quality says the limit decides', (await text('run-quality-val')) === 'Set by limit');
 
     console.log('\ntry on this image');
     await tryIt();

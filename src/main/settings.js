@@ -21,7 +21,7 @@ const tileSize = (v) => {
 };
 
 // Presets the user saved: a name plus the run settings it stands for.
-const PRESET_KEYS = ['pipelineMode', 'upscaylModel', 'upscaylScale', 'upscaylFormat', 'caesiumQuality', 'caesiumFormat', 'caesiumLossless', 'caesiumMaxKb', 'caesiumLongEdge'];
+const PRESET_KEYS = ['pipelineMode', 'upscaylModel', 'upscaylScale', 'upscaylFormat', 'upscaylTta', 'caesiumQuality', 'caesiumFormat', 'caesiumLossless', 'caesiumMaxKb', 'caesiumLongEdge'];
 const pickRun = (o) => Object.fromEntries(PRESET_KEYS.filter(k => o && ['string', 'number', 'boolean'].includes(typeof o[k])).map(k => [k, o[k]]));
 const presetList = (v) => (Array.isArray(v) ? v
   .filter(p => p && typeof p.name === 'string' && p.name.trim() && p.settings && typeof p.settings === 'object')
@@ -35,11 +35,11 @@ const SETTINGS_MAP = [
   ['upscayl.format',    'upscaylFormat',    () => 'png', oneOf(['png', 'jpg', 'webp'])],
   ['upscayl.gpu',       'upscaylGpu',       () => 'auto', str],
   ['upscayl.tileSize',  'upscaylTileSize',  () => '0', tileSize],
-  ['upscayl.tta',       'upscaylTta',       () => false, bool],
+  ['upscayl.tta',       'upscaylTta',       () => true, bool],
 
-  ['caesium.quality',   'caesiumQuality',   () => 82, int(0, 100)],
+  ['caesium.quality',   'caesiumQuality',   () => 92, int(0, 100)],
   ['caesium.format',    'caesiumFormat',    () => 'same', oneOf(['same', 'jpeg', 'png', 'webp'])],
-  ['caesium.lossless',  'caesiumLossless',  () => false, bool],
+  ['caesium.lossless',  'caesiumLossless',  () => true, bool],
   ['caesium.maxKb',     'caesiumMaxKb',     () => 0, int(0, 102400)],
   ['caesium.longEdge',  'caesiumLongEdge',  () => 0, int(0, 16384)],
   ['caesium.keepMeta',  'caesiumKeepMeta',  () => false, bool],

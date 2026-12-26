@@ -51,7 +51,8 @@ function estimateOutput(items, s) {
         if (side > edge) px *= (edge / side) ** 2;
       }
       const target = s.caesiumFormat && s.caesiumFormat !== 'same' ? extFormat(s.caesiumFormat) : format;
-      if (s.caesiumLossless) {
+      // High-quality PNG is written lossless too (see compressFlags).
+      if (s.caesiumLossless || (target === 'png' && quality >= 90)) {
         // Lossless keeps the size in the same format; into PNG it's a full-size PNG.
         compressed += target === format ? source : px * (target === 'png' ? UPSCALED_BPP.png : 1);
       } else {

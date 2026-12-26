@@ -8,6 +8,7 @@ const paths = require('./paths');
 const gpu = require('./gpu');
 const { collectInputs } = require('./scan');
 const { createWriter } = require('./output');
+const orientation = require('./orientation');
 
 const POLL_MS = 400;
 // Images per engine launch. Small enough that pause and cancel take effect in
@@ -217,17 +218,30 @@ function limitBytes(settings) {
   return settings.caesiumLossless ? 0 : clampInt(settings.caesiumMaxKb, 0, 102400, 0) * 1024;
 }
 
-// caesium accepts exactly one of --quality / --lossless / --max-size; passing
-// two makes it reject the whole command.
-function compressFlags(settings) {
+const KINDS = { '.jpg': 'jpeg', '.jpeg': 'jpeg', '.png': 'png', '.webp': 'webp' };
+const kindOf = (file) => KINDS[path.extname(file).toLowerCase()] || 'other';
+const targetKind = (settings, file) => (['jpeg', 'png', 'webp'].includes(settings.caesiumFormat) ? settings.caesiumFormat : kindOf(file));
+
+// caesium accepts exactly one of --quality / --lossless / --max-size. What gives
+// the best picture depends on the file:
+// - PNG: any --quality cuts it to 256 colours, and 82 and 100 are the same file.
+//   So a high quality means lossless there.
+// - JPEG: can only be kept exactly if it isn't converted or resized; otherwise
+//   the closest is quality 100 with full colour.
+// - --lossless with --format set to the format it already has writes an empty file.
+function compressFlags(settings, file, turned = false) {
+  const kind = kindOf(file), target = targetKind(settings, file);
   const maxKb = clampInt(settings.caesiumMaxKb, 0, 102400, 0);
-  const flags = settings.caesiumLossless ? ['--lossless']
-    : maxKb > 0 ? ['--max-size', `${maxKb}KB`]
-      : ['-q', String(clampInt(settings.caesiumQuality, 0, 100, 82))];
+  const quality = clampInt(settings.caesiumQuality, 0, 100, 92);
   const edge = clampInt(settings.caesiumLongEdge, 0, 16384, 0);
+  const exact = settings.caesiumLossless || (!maxKb && target === 'png' && quality >= 90);
+  const flags = exact
+    ? (target === 'jpeg' && (kind !== 'jpeg' || edge > 0) ? ['-q', '100', '--jpeg-chroma-subsampling', '4:4:4'] : ['--lossless'])
+    : maxKb > 0 ? ['--max-size', `${maxKb}KB`] : ['-q', String(quality)];
   if (edge > 0) flags.push('--long-edge', String(edge), '--no-upscale');
-  if (settings.caesiumKeepMeta) flags.push('-e');
-  if (['jpeg', 'png', 'webp'].includes(settings.caesiumFormat)) flags.push('--format', settings.caesiumFormat);
+  // A turned photo needs its tag kept; it also makes the longest side come out right.
+  if (settings.caesiumKeepMeta || turned) flags.push('-e');
+  if (target !== kind) flags.push('--format', target);
   return flags;
 }
 
@@ -250,7 +264,12 @@ async function upscaleStage({ items, writer, report, fail, settings, upscaylBin,
     const inDir = path.join(paths.getTempInputDir(), tag);
     await fsp.rm(inDir, { recursive: true, force: true });
     await fsp.mkdir(inDir, { recursive: true });
-    for (const it of batch) await linkOrCopy(it.original, path.join(inDir, it.token + it.ext));
+    for (const it of batch) {
+      if (it.turn > 1) {
+        try { await orientation.writeUpright(it.original, it.turn, path.join(inDir, `${it.token}.png`)); continue; } catch {}
+      }
+      await linkOrCopy(it.original, path.join(inDir, it.token + it.ext));
+    }
     const outDir = await writer.stagingDir(tag);
 
     let error = null;
@@ -329,6 +348,7 @@ async function compressStage({ items, writer, report, fail, settings, caesiumBin
     it,
     input: fromUpscale ? it.upscaled : it.original,
     relDir: it.relDir,
+    turn: fromUpscale ? 1 : it.turn,
   }));
   const total = work.length;
   if (!total) {
@@ -336,7 +356,6 @@ async function compressStage({ items, writer, report, fail, settings, caesiumBin
     return;
   }
 
-  const flags = compressFlags(settings);
 
   let done = 0;
   let produced = 0;
@@ -344,6 +363,7 @@ async function compressStage({ items, writer, report, fail, settings, caesiumBin
 
   const runChunk = async (chunk, tag) => {
     const outDir = await writer.stagingDir(tag);
+    const flags = compressFlags(settings, chunk[0].input, chunk[0].turn > 1);
     let error = null;
     try {
       await runWithPolling(caesiumBin, [...flags, '-o', outDir, ...chunk.map(w => w.input)], undefined, () => {
@@ -359,7 +379,10 @@ async function compressStage({ items, writer, report, fail, settings, caesiumBin
     const missing = [];
     for (const w of chunk) {
       const file = byStem.get(path.parse(w.input).name.toLowerCase());
-      if (file) ok.push({ w, staged: path.join(outDir, file), file }); else missing.push(w);
+      const staged = file && path.join(outDir, file);
+      if (!staged || !fileSize(staged)) { missing.push(w); continue; }
+      if (w.turn > 1 && !settings.caesiumKeepMeta) await orientation.keepOnlyOrientation(staged, w.turn);
+      ok.push({ w, staged, file });
     }
     return { ok, missing, error };
   };
@@ -371,7 +394,28 @@ async function compressStage({ items, writer, report, fail, settings, caesiumBin
 
   const reasonFrom = (err) => err ? err.message : 'The compressor produced no output for this image.';
 
-  const chunks = partitionByStem(work, COMPRESS_BATCH);
+  // A tag can only be kept in a JPEG; for other formats turn the pixels instead.
+  const turnedDir = path.join(paths.getTempInputDir(), 'upright');
+  for (const w of work) {
+    if (!(w.turn > 1) || targetKind(settings, w.input) === 'jpeg') continue;
+    const dir = path.join(turnedDir, w.it.token);
+    const upright = path.join(dir, `${w.it.base}.png`);
+    try {
+      await fsp.mkdir(dir, { recursive: true });
+      await orientation.writeUpright(w.input, w.turn, upright);
+      w.input = upright;
+      w.turn = 1;
+    } catch {}
+  }
+
+  // One launch takes one set of flags, so files that need different ones go apart.
+  const groups = new Map();
+  for (const w of work) {
+    const key = `${kindOf(w.input)}|${w.turn > 1}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(w);
+  }
+  const chunks = [...groups.values()].flatMap(g => partitionByStem(g, COMPRESS_BATCH));
   for (let c = 0; c < chunks.length; c++) {
     await waitWhilePaused();
     if (state.cancelled) return;
@@ -481,12 +525,16 @@ async function runPipelineInner({ queue, settings, skip }, send) {
         ext,
         index,
         token: String(index).padStart(6, '0'),
+        turn: 1,
         upscaled: '',
         compressed: '',
       });
     }
   }
   if (!items.length) return { success: false, error: 'No supported images were found in the selection.' };
+  for (let i = 0; i < items.length; i += 32) {
+    await Promise.all(items.slice(i, i + 32).map(async (it) => { it.turn = await orientation.readOrientation(it.original); }));
+  }
 
   const stamp = keepRuns ? runStamp() : '';
   const writerFor = (t) => createWriter(keepRuns ? path.join(t.base, stamp) : t.base, {
@@ -572,4 +620,4 @@ async function runPipelineInner({ queue, settings, skip }, send) {
   };
 }
 
-module.exports = { limitBytes, upscaleArgs, compressFlags, runPipeline, cancel, pause, resume, isRunning, isPaused };
+module.exports = { targetKind, limitBytes, upscaleArgs, compressFlags, runPipeline, cancel, pause, resume, isRunning, isPaused };

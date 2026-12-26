@@ -124,7 +124,7 @@ function onWindowClose(e) {
       defaultId: 0,
       cancelId: 0,
       title: 'Clarix is still processing',
-      message: 'A pipeline run is still in progress.',
+      message: 'Images are still being processed.',
       detail: 'Quitting now stops the run. Images already written stay on disk.',
     });
     if (choice === 1) {
@@ -338,11 +338,11 @@ function notifyDone(result, settings) {
   if (!settings?.notifyOnComplete || !Notification.isSupported()) return;
   try {
     const parts = [];
-    if (result.upscaledCount) parts.push(`Upscaled ${result.upscaledCount}`);
+    if (result.upscaledCount) parts.push(`Enlarged ${result.upscaledCount}`);
     if (result.compressedCount) parts.push(`compressed ${result.compressedCount}`);
     const body = (parts.join(', ') || 'Run finished') +
       (result.savedPct ? ` — saved ${result.savedPct}% space` : '');
-    const notification = new Notification({ title: 'Clarix — Pipeline complete', body });
+    const notification = new Notification({ title: 'Clarix is finished', body });
     const folder = result.compressedDir || result.upscaledDir;
     if (folder) notification.on('click', () => shell.openPath(folder));
     notification.show();

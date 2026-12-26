@@ -1144,3 +1144,22 @@ body.is-running #spec, body.is-running #mode-seg { opacity: 0.5; pointer-events:
 #page-home.active .home-side { animation: slide-right 0.6s 0.1s var(--calm) backwards; }
 #page-history.active .card { animation: lift var(--t-soft) var(--calm) backwards; }
 @media (prefers-reduced-motion: reduce) { #page-home.active * { animation-delay: 0s !important; } }
+
+/* ─── Simple first ──────────────────────────────────────────────────────────── */
+.mode-note { margin: -4px 0 0; font-size: 12px; color: var(--text-3); }
+.run-field[data-spec="level"], .more { grid-column: 1 / -1; }
+.run-field[data-spec="level"] { order: 6; } .more { order: 7; }
+#level-seg { display: flex; } #level-seg .seg-btn { flex: 1; justify-content: center; padding: 5px 2px; white-space: nowrap; }
+.big-note { color: var(--yellow-text); }
+#level-seg.no-choice .seg-indicator { opacity: 0; }
+.more summary, .advanced summary { cursor: pointer; list-style: none; }
+.more summary { font-size: 12px; color: var(--text-3); padding: 2px 0; transition: color var(--t-quick) var(--calm); }
+.more summary:hover { color: var(--text-1); }
+.more summary::before { content: '+'; display: inline-block; width: 14px; }
+.more[open] summary::before { content: '−'; }
+.more .spec { padding-top: 8px; }
+.more[open] .spec, .advanced[open] > .set-row { animation: lift var(--t-quick) var(--calm) backwards; }
+.more summary:focus-visible, .advanced summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.advanced summary { display: flex; flex-direction: column; }
+.advanced summary .settings-section-title { padding: 0; }
+.steps { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 12.5px; display: flex; flex-direction: column; gap: 6px; }

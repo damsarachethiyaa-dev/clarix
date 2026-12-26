@@ -138,7 +138,7 @@ async function downloadDeps({ downloadUpscayl, downloadCaesium }, send) {
       send({ stage: 'upscayl', status: 'done', message: 'Upscayl engine ready. AI models are bundled.', percent: 100 });
     }
 
-    send({ stage: 'complete', status: 'done', message: 'All dependencies installed.' });
+    send({ stage: 'complete', status: 'done', message: 'Everything is set up.' });
     return { success: true };
   } catch (err) {
     send({ stage: 'error', status: 'error', message: err.message });

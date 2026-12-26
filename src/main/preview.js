@@ -10,7 +10,8 @@ const os = require('os');
 const { execFile } = require('child_process');
 const paths = require('./paths');
 const gpu = require('./gpu');
-const { upscaleArgs, compressFlags, limitBytes } = require('./pipeline');
+const orientation = require('./orientation');
+const { upscaleArgs, compressFlags, targetKind, limitBytes } = require('./pipeline');
 
 let root = ''; // this session's folder; earlier previews stay viewable until the app closes
 let active = false;
@@ -37,6 +38,12 @@ async function previewImage({ file, settings }) {
     const dir = path.join(root, String(++counter));
     await fs.promises.mkdir(dir, { recursive: true });
     let current = file;
+    let turn = await orientation.readOrientation(file);
+    if (turn > 1 && (mode !== 'compress' || targetKind(settings, file) !== 'jpeg')) {
+      current = path.join(dir, 'upright.png');
+      await orientation.writeUpright(file, turn, current);
+      turn = 1;
+    }
 
     if (mode !== 'compress') {
       const bin = paths.getUpscaylBin();
@@ -44,7 +51,7 @@ async function previewImage({ file, settings }) {
       const format = ['png', 'jpg', 'webp'].includes(settings.upscaylFormat) ? settings.upscaylFormat : 'png';
       const out = path.join(dir, `upscaled.${format}`);
       const gpuId = await gpu.resolveGpuId(settings.upscaylGpu);
-      await run(bin, ['-i', file, '-o', out, ...upscaleArgs(settings, gpuId)], path.dirname(bin));
+      await run(bin, ['-i', current, '-o', out, ...upscaleArgs(settings, gpuId)], path.dirname(bin));
       if (!fs.existsSync(out)) throw new Error('The engine produced no output for this image.');
       current = out;
     }
@@ -54,10 +61,11 @@ async function previewImage({ file, settings }) {
       if (!fs.existsSync(bin)) throw new Error('The compression tool is missing. Open Settings and choose Run setup again.');
       const outDir = path.join(dir, 'compressed');
       await fs.promises.mkdir(outDir);
-      await run(bin, [...compressFlags(settings), '-o', outDir, current]);
+      await run(bin, [...compressFlags(settings, current, turn > 1), '-o', outDir, current]);
       const [made] = fs.readdirSync(outDir);
-      if (!made) throw new Error('The compressor produced no output for this image.');
+      if (!made || !fs.statSync(path.join(outDir, made)).size) throw new Error('The compressor produced no output for this image.');
       current = path.join(outDir, made);
+      if (turn > 1 && !settings.caesiumKeepMeta) await orientation.keepOnlyOrientation(current, turn);
     }
     const size = fs.statSync(current).size;
     const limit = mode === 'upscale' ? 0 : limitBytes(settings);

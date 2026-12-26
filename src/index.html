@@ -70,25 +70,25 @@
       <div class="dep-list" id="dep-list">
         <div class="dep-row" id="dep-upscayl">
           <div class="dep-icon-wrap"><svg width="18" height="18"><use href="#ic-upscale"/></svg></div>
-          <div class="dep-text"><div class="dep-name">Upscayl Engine (upscayl-bin)</div><div class="dep-desc">AI upscaling engine binary (~20 MB)</div></div>
+          <div class="dep-text"><div class="dep-name">Enlarging engine</div><div class="dep-desc">Upscayl, about 20 MB</div></div>
           <div class="dep-status-icon" id="dep-upscayl-status"><svg width="16" height="16"><use href="#ic-dot"/></svg></div>
         </div>
         <div class="dep-row" id="dep-caesium">
           <div class="dep-icon-wrap"><svg width="18" height="18"><use href="#ic-compress"/></svg></div>
-          <div class="dep-text"><div class="dep-name">Caesium CLT (caesiumclt)</div><div class="dep-desc">Image compression CLI tool (~5 MB)</div></div>
+          <div class="dep-text"><div class="dep-name">Compressing engine</div><div class="dep-desc">Caesium, about 5 MB</div></div>
           <div class="dep-status-icon" id="dep-caesium-status"><svg width="16" height="16"><use href="#ic-dot"/></svg></div>
         </div>
       </div>
 
-      <div class="setup-info" id="setup-info-text">Checking your system for required tools...</div>
+      <div class="setup-info" id="setup-info-text">Checking this PC...</div>
 
       <div class="setup-actions" id="setup-actions" style="display:none">
-        <button class="btn btn-primary btn-lg" id="btn-start-download"><svg width="15" height="15"><use href="#ic-download"/></svg> Download &amp; Install Dependencies</button>
-        <button class="btn btn-ghost" id="btn-skip-setup">Skip — I'll configure paths manually</button>
+        <button class="btn btn-primary btn-lg" id="btn-start-download"><svg width="15" height="15"><use href="#ic-download"/></svg> Download and set up</button>
+        <button class="btn btn-ghost" id="btn-skip-setup">Skip for now</button>
       </div>
 
       <div id="setup-all-ok" class="hidden">
-        <button class="btn btn-primary btn-lg" id="btn-enter-app" style="width:100%">Launch Clarix <svg width="14" height="14"><use href="#ic-arrow-right"/></svg></button>
+        <button class="btn btn-primary btn-lg" id="btn-enter-app" style="width:100%">Open Clarix <svg width="14" height="14"><use href="#ic-arrow-right"/></svg></button>
       </div>
     </div>
 
@@ -113,7 +113,7 @@
         </div>
       </div>
       <div id="dl-done-wrap" class="hidden mt-12">
-        <div class="alert alert-success mb-12"><div class="alert-icon"><svg width="14" height="14"><use href="#ic-check"/></svg></div>All dependencies installed successfully.</div>
+        <div class="alert alert-success mb-12"><div class="alert-icon"><svg width="14" height="14"><use href="#ic-check"/></svg></div>Everything is installed successfully.</div>
         <button class="btn btn-primary btn-lg" id="btn-dl-enter" style="width:100%">Launch Clarix <svg width="14" height="14"><use href="#ic-arrow-right"/></svg></button>
       </div>
     </div>
@@ -173,8 +173,8 @@
         </div>
         <aside class="home-side">
           <div class="card" id="home-empty">
-            <div class="card-header"><span class="card-header-title">Recent runs</span></div>
-            <p class="home-note">Finished runs show up here, ready to open or use again.</p>
+            <div class="card-header"><span class="card-header-title">How it works</span></div>
+            <ol class="steps"><li>Add images or a folder.</li><li>Choose a task, or keep the best quality settings.</li><li>Press Start. Your originals are never changed.</li></ol>
           </div>
           <div class="card hidden" id="recent-card">
             <div class="card-header"><span class="card-header-title">Recent runs</span><span class="card-header-spacer"></span><button class="btn btn-ghost btn-sm" id="btn-all-runs">See all</button></div>
@@ -268,7 +268,7 @@
 
         <div class="stats-grid mb-12 hidden" id="stats-row">
           <div class="stat-card"><div class="stat-val" id="stat-input">0</div><div class="stat-lbl">images</div></div>
-          <div class="stat-card"><div class="stat-val" id="stat-upscaled">0</div><div class="stat-lbl">upscaled</div></div>
+          <div class="stat-card"><div class="stat-val" id="stat-upscaled">0</div><div class="stat-lbl">enlarged</div></div>
           <div class="stat-card"><div class="stat-val" id="stat-compressed">0</div><div class="stat-lbl">compressed</div></div>
           <div class="stat-card"><div class="stat-val" id="stat-saved">—</div><div class="stat-lbl">smaller</div></div>
         </div>
@@ -300,20 +300,26 @@
           <div class="run-head"><span class="run-title">Run</span><span class="status-badge ready" id="pipeline-status-badge">Ready</span></div>
           <div class="segmented" id="mode-seg">
             <button class="seg-btn active" data-mode="both">Both</button>
-            <button class="seg-btn" data-mode="upscale">Upscale</button>
+            <button class="seg-btn" data-mode="upscale">Enlarge</button>
             <button class="seg-btn" data-mode="compress">Compress</button>
           </div>
+          <p class="mode-note" id="mode-note"></p>
           <div class="spec" id="spec">
+            <div class="run-field" data-spec="model"><span class="run-label">Picture type</span><select class="ctrl-select" id="run-model"><option value="upscayl-standard-4x">Upscayl Standard 4x</option></select><small class="run-note" id="run-model-note"></small></div>
+            <div class="run-field" data-spec="size"><span class="run-label">Enlarge</span><select class="ctrl-select" id="run-scale"><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select></div>
+            <div class="run-field" data-spec="format"><span class="run-label">Save as</span><select class="ctrl-select" id="run-format"><option value="png">PNG</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></div>
+            <div class="run-field" data-spec="final"><span class="run-label">Save as</span><select class="ctrl-select" id="run-final"><option value="same">Original</option></select></div>
+            <div class="run-field" data-spec="level"><span class="run-label">Quality</span>
+              <div class="segmented" id="level-seg"><button class="seg-btn active" data-level="best">Best</button><button class="seg-btn" data-level="high">High</button><button class="seg-btn" data-level="small">Small file</button></div>
+              <small class="run-note" id="level-note"></small><small class="run-note big-note hidden" id="big-note">This image is already large, so enlarging takes a while. 2× or Compress may be enough.</small></div>
+            <details class="more" id="more-options"><summary>More options</summary><div class="spec">
+            <div class="run-field" data-spec="edge"><span class="run-label">Longest side</span><select class="ctrl-select" id="run-edge"><option value="0">Keep size</option><option value="1080">1080 px</option><option value="1280">1280 px</option><option value="1920">1920 px (Full HD)</option><option value="2560">2560 px</option><option value="3840">3840 px (4K)</option></select></div>
+            <div class="run-field" data-spec="limit"><span class="run-label">Size limit</span><select class="ctrl-select" id="run-limit"><option value="0">No limit</option><option value="100">100 KB</option><option value="250">250 KB</option><option value="500">500 KB</option><option value="1000">1 MB</option><option value="2000">2 MB</option></select></div>
+            <div class="run-field" data-spec="quality"><span class="run-label">Exact quality</span><div class="run-range"><input type="range" class="ctrl-range" id="run-quality" min="1" max="100" aria-label="Quality"/><b id="run-quality-val"></b></div></div>
             <div class="run-field"><span class="run-label">Preset</span><select class="ctrl-select" id="run-preset"><option value="">Custom</option></select>
               <button class="dock-link preset-save" id="btn-save-preset">Save these settings</button>
               <form class="preset-form hidden" id="preset-form"><input class="ctrl-input" id="preset-name" maxlength="40" placeholder="Preset name" aria-label="Preset name"/><button class="btn btn-secondary btn-sm" type="submit">Save</button></form></div>
-            <div class="run-field" data-spec="model"><span class="run-label">Model</span><select class="ctrl-select" id="run-model"><option value="upscayl-standard-4x">Upscayl Standard 4x</option></select><small class="run-note" id="run-model-note"></small></div>
-            <div class="run-field" data-spec="size"><span class="run-label">Enlarge</span><select class="ctrl-select" id="run-scale"><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select></div>
-            <div class="run-field" data-spec="format"><span class="run-label">Save as</span><select class="ctrl-select" id="run-format"><option value="png">PNG</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></div>
-            <div class="run-field" data-spec="edge"><span class="run-label">Longest side</span><select class="ctrl-select" id="run-edge"><option value="0">Keep size</option><option value="1080">1080 px</option><option value="1280">1280 px</option><option value="1920">1920 px (Full HD)</option><option value="2560">2560 px</option><option value="3840">3840 px (4K)</option></select></div>
-            <div class="run-field" data-spec="final"><span class="run-label">Save as</span><select class="ctrl-select" id="run-final"><option value="same">Original</option></select></div>
-            <div class="run-field" data-spec="quality"><span class="run-label">Quality</span><div class="run-range"><input type="range" class="ctrl-range" id="run-quality" min="1" max="100" aria-label="Quality"/><b id="run-quality-val"></b></div></div>
-            <div class="run-field" data-spec="limit"><span class="run-label">Size limit</span><select class="ctrl-select" id="run-limit"><option value="0">No limit</option><option value="100">100 KB</option><option value="250">250 KB</option><option value="500">500 KB</option><option value="1000">1 MB</option><option value="2000">2 MB</option></select></div>
+            </div></details>
           </div>
         <!-- Run controls -->
         <div class="run-dock" id="run-dock" data-state="empty">
@@ -341,7 +347,7 @@
           <div class="output-grid">
             <div class="folder-tile" id="btn-open-upscaled">
               <div class="folder-tile-icon"><svg width="18" height="18"><use href="#ic-upscale"/></svg></div>
-              <div class="folder-tile-info"><div class="folder-tile-name">Upscaled</div><div class="folder-tile-path" id="path-upscaled-display">—</div></div>
+              <div class="folder-tile-info"><div class="folder-tile-name">Enlarged</div><div class="folder-tile-path" id="path-upscaled-display">—</div></div>
               <span class="folder-tile-arrow"><svg width="13" height="13"><use href="#ic-arrow-right"/></svg></span>
             </div>
             <div class="folder-tile" id="btn-open-compressed">
@@ -378,7 +384,7 @@
               </div>
               <div class="set-row"><div><div class="set-label">Open on</div><div class="set-desc">The first screen you see</div></div><select class="ctrl-select" id="set-start-page"><option value="home">Home</option><option value="dashboard">Enhance</option></select></div>
               <div class="set-row">
-                <div><div class="set-label">Restore last session</div><div class="set-desc">Reopen with your previous input queue instead of a clean slate</div></div>
+                <div><div class="set-label">Restore last session</div><div class="set-desc">Reopen with the images you had last time</div></div>
                 <label class="toggle"><input type="checkbox" id="set-restore-session"/><span class="toggle-track"></span></label>
               </div>
               <div class="set-row">
@@ -407,7 +413,7 @@
               <div class="set-row"><div><div class="set-label">Keep file dates</div><div class="set-desc">Results get the date of the original</div></div><label class="toggle"><input type="checkbox" id="set-keep-dates"/><span class="toggle-track"></span></label></div>
               <div class="set-row"><div><div class="set-label">When finished</div><div class="set-desc">What to do after a run</div></div><select class="ctrl-select" id="set-when-done"><option value="nothing">Nothing</option><option value="open">Open the folder</option></select></div>
               <div class="set-row">
-                <div><div class="set-label">Include subfolders</div><div class="set-desc">Process nested folders, preserving structure</div></div>
+                <div><div class="set-label">Include subfolders</div><div class="set-desc">Also use folders inside the ones you add</div></div>
                 <label class="toggle"><input type="checkbox" id="set-recursive"/><span class="toggle-track"></span></label>
               </div>
               <div class="set-row">
@@ -417,23 +423,22 @@
             </div>
 
             <div class="card mb-12">
-              <div class="settings-section-title">Upscayl</div>
-              <div class="set-row"><div><div class="set-label">Model</div><div class="set-desc">Detected from your models folder</div></div><select class="ctrl-select" id="set-upscayl-model"><option>Loading...</option></select></div>
-              <div class="set-row"><div><div class="set-label">Scale</div><div class="set-desc">Upscaling magnification</div></div><select class="ctrl-select" id="set-upscayl-scale"><option value="2">2× (faster)</option><option value="3">3×</option><option value="4" selected>4× (most detail)</option></select></div>
+              <div class="settings-section-title">Enlarging</div>
+              <div class="set-row"><div><div class="set-label">Model</div><div class="set-desc">Which AI does the enlarging</div></div><select class="ctrl-select" id="set-upscayl-model"><option>Loading...</option></select></div>
+              <div class="set-row"><div><div class="set-label">Scale</div><div class="set-desc">How much larger images get</div></div><select class="ctrl-select" id="set-upscayl-scale"><option value="2">2× (faster)</option><option value="3">3×</option><option value="4" selected>4× (most detail)</option></select></div>
               <div class="set-row"><div><div class="set-label">Format</div><div class="set-desc">Format for upscaled images</div></div><select class="ctrl-select" id="set-upscayl-format"><option value="png" selected>PNG (lossless)</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></div>
-              <div class="set-row"><div><div class="set-label">Graphics card</div><div class="set-desc">Which GPU runs AI inference</div></div><select class="ctrl-select" id="set-upscayl-gpu" style="min-width:200px"><option value="auto">Auto-detect (Recommended)</option></select></div>
-              <div class="set-row"><div><div class="set-label">Tile size</div><div class="set-desc">For large images (0 = automatic)</div></div><input class="ctrl-input ctrl-input-sm" id="set-upscayl-tile" type="number" min="0" max="512" step="32" value="0"/></div>
-              <div class="set-row"><div><div class="set-label">TTA mode</div><div class="set-desc">Better quality, much slower</div></div><label class="toggle"><input type="checkbox" id="set-upscayl-tta"/><span class="toggle-track"></span></label></div>
+              <div class="set-row"><div><div class="set-label">Graphics card</div><div class="set-desc">Does the AI work</div></div><select class="ctrl-select" id="set-upscayl-gpu" style="min-width:200px"><option value="auto">Auto-detect (Recommended)</option></select></div>
+              <div class="set-row"><div><div class="set-label">Extra detail</div><div class="set-desc">Closer to a real photo, about 4× slower</div></div><label class="toggle"><input type="checkbox" id="set-upscayl-tta"/><span class="toggle-track"></span></label></div>
             </div>
 
             <div class="card">
-              <div class="settings-section-title">Compression</div>
-              <div class="set-row"><div><div class="set-label">Quality</div><div class="set-desc">Higher keeps more detail</div></div><div class="slider-group"><input type="range" class="ctrl-range" id="set-caesium-quality" min="1" max="100" value="82"/><span class="range-val" id="set-caesium-quality-val">82</span></div></div>
+              <div class="settings-section-title">Compressing</div>
+              <div class="set-row"><div><div class="set-label">Quality</div><div class="set-desc">Used when Lossless is off. PNG stays exact from 90 up</div></div><div class="slider-group"><input type="range" class="ctrl-range" id="set-caesium-quality" min="1" max="100" value="82"/><span class="range-val" id="set-caesium-quality-val">82</span></div></div>
               <div class="set-row"><div><div class="set-label">Format</div><div class="set-desc">Format after compression</div></div><select class="ctrl-select" id="set-caesium-format"><option value="same">Original</option><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option></select></div>
               <div class="set-row"><div><div class="set-label">Longest side</div><div class="set-desc">Shrinks larger images, never enlarges</div></div><select class="ctrl-select" id="set-caesium-edge"><option value="0">Keep size</option><option value="1080">1080 px</option><option value="1280">1280 px</option><option value="1920">1920 px (Full HD)</option><option value="2560">2560 px</option><option value="3840">3840 px (4K)</option></select></div>
               <div class="set-row"><div><div class="set-label">Size limit</div><div class="set-desc">Lowers quality until each file fits</div></div><select class="ctrl-select" id="set-caesium-max"><option value="0">No limit</option><option value="50">50 KB</option><option value="100">100 KB</option><option value="250">250 KB</option><option value="500">500 KB</option><option value="1000">1 MB</option><option value="2000">2 MB</option><option value="5000">5 MB</option><option value="10000">10 MB</option></select></div>
-              <div class="set-row"><div><div class="set-label">Lossless</div><div class="set-desc">No quality loss — ignores slider</div></div><label class="toggle"><input type="checkbox" id="set-caesium-lossless"/><span class="toggle-track"></span></label></div>
-              <div class="set-row"><div><div class="set-label">Keep metadata</div><div class="set-desc">Preserve EXIF and IPTC</div></div><label class="toggle"><input type="checkbox" id="set-caesium-meta"/><span class="toggle-track"></span></label></div>
+              <div class="set-row"><div><div class="set-label">Lossless</div><div class="set-desc">Keeps every pixel exactly as it was</div></div><label class="toggle"><input type="checkbox" id="set-caesium-lossless"/><span class="toggle-track"></span></label></div>
+              <div class="set-row"><div><div class="set-label">Keep photo details</div><div class="set-desc">Camera, date and location details</div></div><label class="toggle"><input type="checkbox" id="set-caesium-meta"/><span class="toggle-track"></span></label></div>
             </div>
           </div>
 
@@ -455,20 +460,27 @@
               </div>
             </div>
 
-            <div class="card">
-              <div class="settings-section-title">Paths</div>
-              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">upscayl-bin.exe</div><div class="set-desc">Upscayl engine binary</div></div><div class="path-field"><input class="ctrl-input" id="set-upscayl-bin-path" type="text" placeholder="Auto-detected"/><button class="btn btn-ghost btn-sm" id="btn-browse-upscayl-bin">Browse</button></div></div>
-              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">caesiumclt.exe</div><div class="set-desc">Caesium CLI binary</div></div><div class="path-field"><input class="ctrl-input" id="set-caesium-bin-path" type="text" placeholder="Auto-detected"/><button class="btn btn-ghost btn-sm" id="btn-browse-caesium-bin">Browse</button></div></div>
-              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">Models folder</div><div class="set-desc">.bin and .param files (overrides bundled)</div></div><div class="path-field"><input class="ctrl-input" id="set-models-path" type="text" placeholder="Auto-detected"/><button class="btn btn-ghost btn-sm" id="btn-browse-models">Browse</button></div></div>
-              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">Upscaled folder</div><div class="set-desc">Where upscaled images are saved</div></div><div class="path-field"><input class="ctrl-input" id="set-upscaled-path" type="text"/><button class="btn btn-ghost btn-sm" id="btn-browse-upscaled">Browse</button></div></div>
-              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">Compressed folder</div><div class="set-desc">Where compressed images are saved</div></div><div class="path-field"><input class="ctrl-input" id="set-compressed-path" type="text"/><button class="btn btn-ghost btn-sm" id="btn-browse-compressed">Browse</button></div></div>
+            <div class="card mb-12">
+              <div class="settings-section-title">Where results go</div>
+              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">Enlarged images</div><div class="set-desc">Folder for enlarged images</div></div><div class="path-field"><input class="ctrl-input" id="set-upscaled-path" type="text"/><button class="btn btn-ghost btn-sm" id="btn-browse-upscaled">Browse</button></div></div>
+              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">Compressed images</div><div class="set-desc">Folder for compressed images</div></div><div class="path-field"><input class="ctrl-input" id="set-compressed-path" type="text"/><button class="btn btn-ghost btn-sm" id="btn-browse-compressed">Browse</button></div></div>
+              <div class="mt-12">
+                <button class="btn btn-ghost btn-sm" id="btn-reset-settings"><svg width="12" height="12"><use href="#ic-refresh"/></svg> Reset to defaults</button>
+              </div>
+            </div>
+
+            <details class="card advanced" id="advanced">
+              <summary><span class="settings-section-title">Advanced</span><span class="set-desc">Engines, models and logs. Most people never need this.</span></summary>
+              <div class="set-row"><div><div class="set-label">Tile size</div><div class="set-desc">Lower it if large images fail (0 = automatic)</div></div><input class="ctrl-input ctrl-input-sm" id="set-upscayl-tile" type="number" min="0" max="512" step="32" value="0"/></div>
+              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">Enlarging engine</div><div class="set-desc">upscayl-bin.exe</div></div><div class="path-field"><input class="ctrl-input" id="set-upscayl-bin-path" type="text" placeholder="Auto-detected"/><button class="btn btn-ghost btn-sm" id="btn-browse-upscayl-bin">Browse</button></div></div>
+              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">Compressing engine</div><div class="set-desc">caesiumclt.exe</div></div><div class="path-field"><input class="ctrl-input" id="set-caesium-bin-path" type="text" placeholder="Auto-detected"/><button class="btn btn-ghost btn-sm" id="btn-browse-caesium-bin">Browse</button></div></div>
+              <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;"><div><div class="set-label">Models folder</div><div class="set-desc">Use your own .bin and .param files</div></div><div class="path-field"><input class="ctrl-input" id="set-models-path" type="text" placeholder="Auto-detected"/><button class="btn btn-ghost btn-sm" id="btn-browse-models">Browse</button></div></div>
               <div class="mt-12" style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-ghost btn-sm" id="btn-rerun-setup"><svg width="12" height="12"><use href="#ic-download"/></svg> Run setup again</button>
                 <button class="btn btn-ghost btn-sm" id="btn-open-logs"><svg width="12" height="12"><use href="#ic-folder-open"/></svg> Open logs</button>
                 <button class="btn btn-ghost btn-sm" id="btn-refresh-gpus"><svg width="12" height="12"><use href="#ic-refresh"/></svg> Detect graphics again</button>
-                <button class="btn btn-ghost btn-sm" id="btn-reset-settings"><svg width="12" height="12"><use href="#ic-refresh"/></svg> Reset to defaults</button>
               </div>
-            </div>
+            </details>
           </div>
         </div>
       </div>
@@ -495,12 +507,12 @@
         <div class="card mb-12">
           <div class="card-header"><svg class="card-header-icon" width="14" height="14"><use href="#ic-scan"/></svg><span class="card-header-title">Keyboard shortcuts</span></div>
           <table class="stack-table">
-            <tr><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td><td>Add a folder to the queue</td><td></td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td><td>Add a folder</td><td></td></tr>
             <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd></td><td>Add individual images</td><td></td></tr>
             <tr><td><kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Paste an image or files</td><td></td></tr>
             <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous / next image on Enhance</td><td></td></tr>
             <tr><td><kbd>Del</kbd></td><td>Skip the selected image</td><td></td></tr>
-            <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Start the pipeline</td><td></td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Start</td><td></td></tr>
             <tr><td><kbd>Ctrl</kbd> + <kbd>1</kbd> to <kbd>5</kbd></td><td>Switch between pages</td><td></td></tr>
             <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Compare view: previous / next result</td><td></td></tr>
             <tr><td><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></td><td>Compare view: move the divider</td><td></td></tr>

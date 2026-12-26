@@ -536,19 +536,19 @@ async function runSetupCheck(isManualRecheck = false) {
 
   if (upOk && csOk) {
     $('setup-info-text').textContent = result.upscaylDetected
-      ? 'Upscayl installation auto-detected. All dependencies ready.'
-      : 'All dependencies found. Ready to launch.';
+      ? 'Everything is ready.'
+      : 'Everything is ready.';
     $('setup-actions').style.display = 'none';
     $('setup-all-ok').classList.remove('hidden');
     $('btn-enter-app').onclick = hideSetupOverlay;
   } else {
     const missing = [];
-    if (!upOk) missing.push('Upscayl engine binary');
-    if (!csOk) missing.push('Caesium CLT');
+    if (!upOk) missing.push('Enlarging engine');
+    if (!csOk) missing.push('Compressing engine');
     $('setup-info-text').innerHTML =
-      `<strong>Missing dependencies:</strong><br/>${missing.map(m => '&bull; ' + m).join('<br/>')}` +
-      `<br/><br/>Clarix will download and install these automatically into its app-data folder.` +
-      `<br/><br/><span style="color:var(--text-3);font-size:11px;">Estimated download: ~25 MB (AI models are bundled)</span>`;
+      `<strong>Still needed:</strong><br/>${missing.map(m => '&bull; ' + m).join('<br/>')}` +
+      `<br/><br/>Clarix downloads these for you, once.` +
+      `<br/><br/><span style="color:var(--text-3);font-size:11px;">About 25 MB. The AI models are already included.</span>`;
     $('setup-actions').style.display = 'flex';
     $('setup-all-ok').classList.add('hidden');
     $('btn-start-download').onclick = () => startDownload(result);
@@ -970,6 +970,8 @@ function updateStageSize() {
     if (w !== a.naturalWidth) text = `${after}, becomes ${dim(w, h)}`;
   }
   $('stage-size').textContent = text;
+  const source = b.classList.contains('hidden') ? a : b;
+  $('big-note').classList.toggle('hidden', pipelineMode === 'compress' || Number(settings.upscaylScale) < 3 || Math.max(source.naturalWidth, source.naturalHeight) < 3000);
 }
 
 // ── Run settings on the main screen ──
@@ -983,17 +985,64 @@ const MODEL_NOTES = {
   'high-fidelity-4x': 'Stays close to the original',
 };
 // Each control here drives the matching one in Settings, which does the saving.
+const MODEL_KINDS = {
+  'upscayl-standard-4x': 'Photos',
+  'digital-art-4x': 'Drawings and anime',
+  'ultrasharp-4x': 'Extra sharp',
+  'remacri-4x': 'Natural texture',
+  'ultramix-balanced-4x': 'Balanced',
+  'high-fidelity-4x': 'True to the original',
+  'upscayl-lite-4x': 'Fast',
+};
+
+// One choice instead of four settings.
+const LEVELS = {
+  best: { caesiumLossless: true, upscaylTta: true, caesiumMaxKb: 0 },
+  high: { caesiumLossless: false, upscaylTta: false, caesiumMaxKb: 0, caesiumQuality: 92 },
+  small: { caesiumLossless: false, upscaylTta: false, caesiumMaxKb: 0, caesiumQuality: 75 },
+};
+const LEVEL_NOTES = {
+  both: { best: 'All the detail. Slowest, largest files.', high: 'About 4× faster, very close to Best.', small: 'Fast and light. Some detail is lost.' },
+  upscale: { best: 'All the detail. Slowest.', high: 'About 4× faster, very close to Best.' },
+  compress: { best: 'Nothing is lost. Files shrink a little.', high: 'Looks the same, much smaller JPEGs.', small: 'Smallest files. Some detail is lost.' },
+};
+// Only what matters for the mode decides whether a level fits.
+const levelKeys = () => (pipelineMode === 'upscale' ? ['upscaylTta'] : pipelineMode === 'compress' ? ['caesiumLossless', 'caesiumMaxKb', 'caesiumQuality'] : ['caesiumLossless', 'upscaylTta', 'caesiumMaxKb', 'caesiumQuality']);
+const currentLevel = () => Object.keys(LEVELS).find(l => levelKeys().every(k => !(k in LEVELS[l]) || LEVELS[l][k] === (k === 'caesiumMaxKb' ? Number(settings[k]) || 0 : settings[k]))) || '';
+
+function renderLevel() {
+  const level = currentLevel();
+  document.querySelectorAll('#level-seg .seg-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.level === level);
+    b.classList.toggle('hidden', b.dataset.level === 'small' && pipelineMode === 'upscale');
+  });
+  $('level-seg').classList.toggle('no-choice', !level);
+  if (level) syncSegmented($('level-seg'));
+  const limit = Number(settings.caesiumMaxKb) || 0;
+  $('level-note').textContent = level ? LEVEL_NOTES[pipelineMode][level]
+    : limit && !settings.caesiumLossless ? 'Your own mix: quality is lowered until each file fits the limit.' : 'Your own mix. Pick a level to go back.';
+}
+
 const RUN_CONTROLS = { 'run-model': 'set-upscayl-model', 'run-scale': 'set-upscayl-scale', 'run-format': 'set-upscayl-format', 'run-final': 'set-caesium-format', 'run-edge': 'set-caesium-edge', 'run-limit': 'set-caesium-max', 'run-quality': 'set-caesium-quality' };
 
 function wireRunControls() {
   for (const [mine, theirs] of Object.entries(RUN_CONTROLS)) {
+    if (mine === 'run-quality' || mine === 'run-limit') continue;
     $(mine).addEventListener('change', () => {
       $(theirs).value = $(mine).value;
       $(theirs)._pfSync?.();
-      if (theirs === 'set-caesium-quality') $('set-caesium-quality-val').textContent = $(mine).value;
       commitField(SETTING_FIELDS.find(f => f.id === theirs));
     });
   }
+  // These only mean something with lossless off, so choosing one turns it off.
+  $('run-quality').addEventListener('change', () => applyRunSettings({ caesiumQuality: Number($('run-quality').value), caesiumLossless: false, caesiumMaxKb: 0 }));
+  $('run-limit').addEventListener('change', () => {
+    const kb = Number($('run-limit').value);
+    applyRunSettings(kb ? { caesiumMaxKb: kb, caesiumLossless: false } : { caesiumMaxKb: 0 });
+  });
+  document.querySelectorAll('#level-seg .seg-btn').forEach(b => b.addEventListener('click', () => applyRunSettings(LEVELS[b.dataset.level])));
+  try { $('more-options').open = localStorage.getItem('clx.more') === '1'; } catch {}
+  $('more-options').addEventListener('toggle', () => { try { localStorage.setItem('clx.more', $('more-options').open ? '1' : '0'); } catch {} });
   $('run-quality').addEventListener('input', () => { $('run-quality-val').textContent = $('run-quality').value; });
 }
 
@@ -1066,29 +1115,41 @@ function renderStage() {
 function renderSpec() {
   const up = pipelineMode !== 'compress', down = pipelineMode !== 'upscale';
   const lossless = !!settings.caesiumLossless, limit = Number(settings.caesiumMaxKb) || 0;
-  for (const [name, on] of [['model', up], ['size', up], ['format', up && !down], ['edge', down], ['final', down], ['quality', down], ['limit', down && !lossless]]) {
+  for (const [name, on] of [['model', up], ['size', up], ['format', up && !down], ['edge', down], ['final', down], ['quality', down], ['limit', down], ['level', true]]) {
     document.querySelector(`[data-spec="${name}"]`).classList.toggle('hidden', !on);
   }
   for (const [mine, theirs] of Object.entries(RUN_CONTROLS)) {
     const to = $(mine), from = $(theirs);
     if (to.tagName === 'SELECT') {
       // The narrow column has no room for "(Recommended)" and the like; the line under it says more.
-      to.replaceChildren(...[...from.options].map(o => new Option(o.textContent.replace(/\s*\([^)]*\)\s*$/, ''), o.value)));
+      to.replaceChildren(...[...from.options].map(o => new Option((mine === 'run-model' && MODEL_KINDS[o.value]) || o.textContent.replace(/\s*\([^)]*\)\s*$/, ''), o.value)));
+    }
+    // After enlarging there is no "original" format: say what the file will be.
+    if (mine === 'run-final' && pipelineMode === 'both') {
+      const made = settings.upscaylFormat === 'jpg' ? 'jpeg' : settings.upscaylFormat || 'png';
+      const twin = [...to.options].find(o => o.value === made);
+      if (twin) { to.options[0].textContent = twin.textContent; if (from.value !== made) twin.remove(); else to.options[0].remove(); }
     }
     to.value = from.value;
     to._pfSync?.();
   }
   renderPresetPicker();
   $('run-model-note').textContent = MODEL_NOTES[$('run-model').value] || '';
-  $('run-quality').disabled = lossless || limit > 0;
-  $('run-quality-val').textContent = lossless ? 'Lossless' : limit > 0 ? 'Set by limit' : $('run-quality').value;
+  $('mode-note').textContent = MODE_NOTES[pipelineMode];
+  renderLevel();
+  $('run-quality-val').textContent = lossless ? 'Exact' : limit > 0 ? 'Set by limit' : $('run-quality').value;
   updateStageSize();
 }
 
 // ─── Run dock ───────────────────────────────────────────────────────────────
 // One always-visible bar that says what will happen, what is happening, and
 // what just happened. It owns the Start / Pause / Resume / Cancel buttons.
-const MODE_LABELS = { both: 'Upscale + Compress', upscale: 'Upscale only', compress: 'Compress only' };
+const MODE_LABELS = { both: 'Enlarge + compress', upscale: 'Enlarge', compress: 'Compress' };
+const MODE_NOTES = {
+  both: 'Makes images larger with AI, then trims the file size.',
+  upscale: 'Makes images larger with AI.',
+  compress: 'Makes files smaller. The picture stays the same size.',
+};
 // Matches the taskbar weighting in main.js: upscaling is most of the run time.
 const STAGE_WEIGHTS = {
   both: { upscaling: [0, 0.85], compressing: [0.85, 0.15] },
@@ -1169,7 +1230,7 @@ function updateRunDock(data) {
   const steps = pipelineMode === 'both' ? `Step ${upscaling ? 1 : 2} of 2 · ` : '';
   const detail = upscaling
     ? `${modelLabel()} · ${settings.upscaylScale || 4}×`
-    : (settings.caesiumLossless ? 'Lossless' : `Quality ${settings.caesiumQuality ?? 82}`);
+    : (settings.caesiumLossless ? 'Nothing lost' : Number(settings.caesiumMaxKb) ? 'Fitting the size limit' : `Quality ${settings.caesiumQuality}`);
   const eta = data.etaMs > 0 ? ` · ${fmtDuration(data.etaMs)} left` : '';
   setDock('running', {
     title: upscaling ? 'Upscaling' : 'Compressing',
@@ -1348,17 +1409,17 @@ async function useRunAgain(run) {
   addPaths(run.paths, true);
 }
 
-const NONE = { caesiumLossless: false, caesiumMaxKb: 0, caesiumLongEdge: 0 };
+const NONE = { caesiumLossless: false, upscaylTta: true, caesiumMaxKb: 0, caesiumLongEdge: 0 };
 const TASKS = [
-  { name: 'Make photos bigger', note: '4× larger with added detail', settings: { pipelineMode: 'upscale', upscaylModel: 'upscayl-standard-4x', upscaylScale: '4', upscaylFormat: 'png' } },
-  { name: 'Make drawings bigger', note: '4× for anime, art and logos', settings: { pipelineMode: 'upscale', upscaylModel: 'digital-art-4x', upscaylScale: '4', upscaylFormat: 'png' } },
-  { name: 'Get ready for a website', note: 'WebP, 1920 px at most', settings: { ...NONE, pipelineMode: 'compress', caesiumFormat: 'webp', caesiumQuality: 80, caesiumLongEdge: 1920 } },
+  { name: 'Make photos bigger', note: '4× larger with added detail', settings: { pipelineMode: 'upscale', upscaylModel: 'upscayl-standard-4x', upscaylScale: '4', upscaylFormat: 'png', upscaylTta: true } },
+  { name: 'Make drawings bigger', note: '4× for anime, art and logos', settings: { pipelineMode: 'upscale', upscaylModel: 'digital-art-4x', upscaylScale: '4', upscaylFormat: 'png', upscaylTta: true } },
+  { name: 'Get ready for a website', note: 'WebP, 1920 px at most', settings: { ...NONE, pipelineMode: 'compress', caesiumFormat: 'webp', caesiumQuality: 90, caesiumLongEdge: 1920 } },
   { name: 'Fit an email or form', note: 'JPEG, each under 500 KB', settings: { ...NONE, pipelineMode: 'compress', caesiumFormat: 'jpeg', caesiumMaxKb: 500 } },
   { name: 'Save disk space', note: 'Same size and format, smaller files', settings: { ...NONE, pipelineMode: 'compress', caesiumFormat: 'same', caesiumQuality: 82 } },
-  { name: 'Turn into 4K wallpaper', note: 'Upscaled, then 3840 px at most', settings: { ...NONE, pipelineMode: 'both', upscaylModel: 'upscayl-standard-4x', upscaylScale: '4', upscaylFormat: 'png', caesiumFormat: 'jpeg', caesiumQuality: 92, caesiumLongEdge: 3840 } },
+  { name: 'Turn into 4K wallpaper', note: 'Enlarged, then 3840 px at most', settings: { ...NONE, pipelineMode: 'both', upscaylModel: 'upscayl-standard-4x', upscaylScale: '4', upscaylFormat: 'png', caesiumFormat: 'jpeg', caesiumQuality: 95, caesiumLongEdge: 3840 } },
 ];
 const myPresets = () => settings.presets || [];
-const RUN_KEYS = ['upscaylModel', 'upscaylScale', 'upscaylFormat', 'caesiumQuality', 'caesiumFormat', 'caesiumLossless', 'caesiumMaxKb', 'caesiumLongEdge'];
+const RUN_KEYS = ['upscaylModel', 'upscaylScale', 'upscaylFormat', 'upscaylTta', 'caesiumQuality', 'caesiumFormat', 'caesiumLossless', 'caesiumMaxKb', 'caesiumLongEdge'];
 const matchesPreset = (p) => Object.entries(p.settings).every(([k, v]) => String(k === 'pipelineMode' ? pipelineMode : settings[k]) === String(v));
 
 async function applyRunSettings(values) {
@@ -1558,7 +1619,7 @@ async function onStartPipeline() {
   setBadge('pipeline-status-badge', 'running', 'Processing…');
   setDock('running', { title: 'Starting…', meta: '', sub: runSummary(), progress: 0 });
   startElapsed();
-  log(`Pipeline started — ${scannedImages.length} images, mode: ${pipelineMode}`, 'log-hl');
+  log(`Started: ${scannedImages.length} images, ${MODE_LABELS[pipelineMode]}`, 'log-hl');
   if (space.needed) log(`Space needed: up to about ${byteFmt(space.needed)}`);
 
   try {
@@ -1569,7 +1630,7 @@ async function onStartPipeline() {
     // failure first — otherwise this would surface the same error twice.
     if (result && !result.success && !result.cancelled && pipelineRunning) {
       log('Error: ' + (result.error || 'Unknown error'), 'log-err');
-      toast(result.error || 'Pipeline failed', 'error', 6000);
+      toast(result.error || 'The run failed', 'error', 6000);
       finishRun('error', result.error);
     }
   } catch (err) {
@@ -1634,14 +1695,14 @@ function onPipelineProgress(data) {
     if (pipelineMode !== 'compress') setStage('upscaling', 100, 'Complete', 'done');
     if (pipelineMode !== 'upscale') setStage('compressing', 100, 'Complete', 'done');
     setBadge('pipeline-status-badge', 'done', 'Complete');
-    log('Pipeline complete.', 'log-ok');
+    log('Finished.', 'log-ok');
   } else if (stage === 'cancelled') {
     const up = parseInt($('pct-upscaling')?.textContent) || 0;
     setStage('upscaling', up, 'Cancelled', 'cancelled');
     setStage('compressing', 0, 'Cancelled', 'cancelled');
     setBadge('pipeline-status-badge', 'cancelled', 'Cancelled');
-    log('Pipeline cancelled.', 'log-warn');
-    toast('Pipeline cancelled', 'info');
+    log('Cancelled.', 'log-warn');
+    toast('Run cancelled', 'info');
     finishRun('cancelled');
   } else if (stage === 'error') {
     setBadge('pipeline-status-badge', 'error', 'Error');
@@ -2266,7 +2327,7 @@ async function onRefreshGpus() {
 }
 
 async function onResetSettings() {
-  if (!window.confirm('Reset all settings to their defaults?\n\nYour input queue and installed dependencies are not affected.')) return;
+  if (!window.confirm('Reset all settings to their defaults?\n\nYour images, presets and history are not affected.')) return;
   settings = await window.clarix.resetSettings();
   applyTheme(settings.theme);
   applyAccentColor(settings.accentColor);
@@ -2291,7 +2352,7 @@ function populateSettingsForm() {
   $('set-keep-dates').checked = !!settings.keepDates;
   $('set-when-done').value = settings.whenDone || 'nothing';
   $('set-start-page').value = settings.startPage || 'home';
-  $('set-caesium-quality').value = settings.caesiumQuality !== undefined ? settings.caesiumQuality : 82;
+  $('set-caesium-quality').value = settings.caesiumQuality !== undefined ? settings.caesiumQuality : 92;
   $('set-caesium-quality-val').textContent = $('set-caesium-quality').value;
   $('set-caesium-format').value = settings.caesiumFormat || 'same';
   $('set-caesium-lossless').checked = !!settings.caesiumLossless;
