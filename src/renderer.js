@@ -961,7 +961,7 @@ const MODEL_NOTES = {
   'high-fidelity-4x': 'Stays close to the original',
 };
 // Each control here drives the matching one in Settings, which does the saving.
-const RUN_CONTROLS = { 'run-model': 'set-upscayl-model', 'run-scale': 'set-upscayl-scale', 'run-format': 'set-upscayl-format', 'run-limit': 'set-caesium-max', 'run-quality': 'set-caesium-quality' };
+const RUN_CONTROLS = { 'run-model': 'set-upscayl-model', 'run-scale': 'set-upscayl-scale', 'run-format': 'set-upscayl-format', 'run-final': 'set-caesium-format', 'run-limit': 'set-caesium-max', 'run-quality': 'set-caesium-quality' };
 
 function wireRunControls() {
   for (const [mine, theirs] of Object.entries(RUN_CONTROLS)) {
@@ -1034,11 +1034,13 @@ function renderStage() {
   showOnStage(images.some(i => i.path === stageSelected) ? stageSelected : images[0].path);
 }
 
-// What the next run will use, in the right-hand column.
+// What the next run will use, in the right-hand column. "Save as" is always the
+// format of the finished file; when both steps run, the in-between format is
+// left to Settings.
 function renderSpec() {
   const up = pipelineMode !== 'compress', down = pipelineMode !== 'upscale';
   const lossless = !!settings.caesiumLossless, limit = Number(settings.caesiumMaxKb) || 0;
-  for (const [name, on] of [['model', up], ['size', up], ['format', up], ['quality', down], ['limit', down && !lossless]]) {
+  for (const [name, on] of [['model', up], ['size', up], ['format', up && !down], ['final', down], ['quality', down], ['limit', down && !lossless]]) {
     document.querySelector(`[data-spec="${name}"]`).classList.toggle('hidden', !on);
   }
   for (const [mine, theirs] of Object.entries(RUN_CONTROLS)) {

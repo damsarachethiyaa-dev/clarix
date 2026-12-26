@@ -114,6 +114,14 @@ app.whenReady().then(async () => {
     check('the run replaces previews with real results', (await js(`previews.size`)) === 0 && (await text('stage-tag-after')) === 'After');
     check('a missed size limit is reported', /1 still over 100 KB/.test(await text('dock-sub')), await text('dock-sub'));
 
+    await pick('run-final', 'jpeg');
+    await sleep(600);
+    check('Save as is saved', store.get('caesium.format') === 'jpeg', store.get('caesium.format'));
+    await js(`document.getElementById('btn-start').click(); null`);
+    await sleep(300);
+    await waitFor(`document.getElementById('run-dock').dataset.state==='done'`);
+    check('JPEG meets the limit that PNG missed', /Saved to/.test(await text('dock-sub')), await text('dock-sub'));
+
     console.log('\npaste');
     const before = await clipboard.readText().catch(() => '');
     const image = nativeImage.createFromBuffer(makePng(120, 90, 3));
