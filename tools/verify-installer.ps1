@@ -26,9 +26,10 @@ $proc = Start-Process -FilePath $Installer -PassThru
 Start-Sleep -Seconds 4
 
 $pages = @()
+$clicked = @()
 $target = ''
 try {
-  for ($i = 1; $i -le 10; $i++) {
+  for ($i = 1; $i -le 25; $i++) {
     $proc.Refresh()
     if ($proc.HasExited) { break }
     $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $proc.Id)
@@ -44,10 +45,15 @@ try {
       $target = $texts | Where-Object { $_ -like '*\Clarix*' } | Select-Object -First 1
       break
     }
-    if ($heading -eq 'Choose Installation Options') { break }
+    if ($heading -in 'Choose Installation Options', 'Installing') { break }
+
+    # Press Next only on the two pages known to be safe, and once each. On a slow
+    # machine a page can be late; clicking blindly then walks into the install.
+    if ($heading -notin 'License Agreement', 'Choose Install Location' -or $clicked -contains $heading) { Start-Sleep -Seconds 1; continue }
 
     $next = [PF.Win32]::GetDlgItem([IntPtr]$win.Current.NativeWindowHandle, $NEXT_BUTTON_ID)
     if ($next -ne [IntPtr]::Zero -and [PF.Win32]::IsWindowEnabled($next)) {
+      $clicked += $heading
       [void][PF.Win32]::PostMessage($next, $BM_CLICK, [IntPtr]::Zero, [IntPtr]::Zero)
     }
     Start-Sleep -Seconds 3
