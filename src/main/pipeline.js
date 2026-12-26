@@ -201,17 +201,36 @@ function runWithPolling(bin, args, cwd, onPoll) {
 
 // ── Stages ──
 
+function upscaleArgs(settings, gpuId) {
+  const scale = ['2', '3', '4'].includes(String(settings.upscaylScale)) ? String(settings.upscaylScale) : '4';
+  const format = ['png', 'jpg', 'webp'].includes(settings.upscaylFormat) ? settings.upscaylFormat : 'png';
+  const tile = clampInt(settings.upscaylTileSize, 0, 4096, 0);
+  const args = ['-s', scale, '-m', paths.getModelsDir(), '-n', settings.upscaylModel || 'upscayl-standard-4x', '-f', format];
+  if (gpuId !== null) args.push('-g', gpuId);
+  if (tile > 0) args.push('-t', String(tile));
+  if (settings.upscaylTta) args.push('-x');
+  return args;
+}
+
+// caesium accepts exactly one of --quality / --lossless / --max-size; passing
+// two makes it reject the whole command.
+function compressFlags(settings) {
+  const maxKb = clampInt(settings.caesiumMaxKb, 0, 102400, 0);
+  const flags = settings.caesiumLossless ? ['--lossless']
+    : maxKb > 0 ? ['--max-size', `${maxKb}KB`]
+      : ['-q', String(clampInt(settings.caesiumQuality, 0, 100, 82))];
+  if (settings.caesiumKeepMeta) flags.push('-e');
+  if (['jpeg', 'png', 'webp'].includes(settings.caesiumFormat)) flags.push('--format', settings.caesiumFormat);
+  return flags;
+}
+
 async function upscaleStage({ items, writer, report, fail, settings, upscaylBin, gpuId }) {
   const model = settings.upscaylModel || 'upscayl-standard-4x';
   const scale = ['2', '3', '4'].includes(String(settings.upscaylScale)) ? String(settings.upscaylScale) : '4';
   const format = ['png', 'jpg', 'webp'].includes(settings.upscaylFormat) ? settings.upscaylFormat : 'png';
   const template = String(settings.namingTemplate || '').trim() || '{name}';
-  const tile = clampInt(settings.upscaylTileSize, 0, 4096, 0);
 
-  const sharedArgs = ['-s', scale, '-m', paths.getModelsDir(), '-n', model, '-f', format];
-  if (gpuId !== null) sharedArgs.push('-g', gpuId);
-  if (tile > 0) sharedArgs.push('-t', String(tile));
-  if (settings.upscaylTta) sharedArgs.push('-x');
+  const sharedArgs = upscaleArgs(settings, gpuId);
 
   const total = items.length;
   let done = 0;
@@ -310,13 +329,7 @@ async function compressStage({ items, writer, report, fail, settings, caesiumBin
     return;
   }
 
-  // caesium accepts exactly one of --quality / --lossless / --max-size; passing
-  // both makes it reject the whole command.
-  const flags = settings.caesiumLossless
-    ? ['--lossless']
-    : ['-q', String(clampInt(settings.caesiumQuality, 0, 100, 82))];
-  if (settings.caesiumKeepMeta) flags.push('-e');
-  if (['jpeg', 'png', 'webp'].includes(settings.caesiumFormat)) flags.push('--format', settings.caesiumFormat);
+  const flags = compressFlags(settings);
 
   let done = 0;
   let produced = 0;
@@ -473,8 +486,7 @@ async function runPipelineInner({ queue, settings }, send) {
   const upWriter = doUpscale ? writerFor(targets[0]) : null;
   const compWriter = doCompress ? writerFor(targets[targets.length - 1]) : null;
 
-  let gpuId = settings.upscaylGpu && settings.upscaylGpu !== 'auto' ? String(settings.upscaylGpu) : null;
-  if (gpuId === null && doUpscale) gpuId = await gpu.resolveDedicatedGpuId();
+  const gpuId = doUpscale ? await gpu.resolveGpuId(settings.upscaylGpu) : null;
 
   const report = makeReporter(send, runStart);
   const failures = [];
@@ -536,4 +548,4 @@ async function runPipelineInner({ queue, settings }, send) {
   };
 }
 
-module.exports = { runPipeline, cancel, pause, resume, isRunning, isPaused };
+module.exports = { upscaleArgs, compressFlags, runPipeline, cancel, pause, resume, isRunning, isPaused };

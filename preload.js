@@ -28,6 +28,9 @@ contextBridge.exposeInMainWorld('clarix', {
   openLogs: () => ipcRenderer.invoke('open-logs'),
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
 
+  previewImage: (args) => ipcRenderer.invoke('preview-image', args),
+  pasteImage: () => ipcRenderer.invoke('paste-image'),
+
   // Pipeline
   startPipeline: (args) => ipcRenderer.invoke('start-pipeline', args),
   cancelPipeline: () => ipcRenderer.invoke('cancel-pipeline'),

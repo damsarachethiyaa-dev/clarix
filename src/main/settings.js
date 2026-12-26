@@ -33,6 +33,7 @@ const SETTINGS_MAP = [
   ['caesium.quality',   'caesiumQuality',   () => 82, int(0, 100)],
   ['caesium.format',    'caesiumFormat',    () => 'same', oneOf(['same', 'jpeg', 'png', 'webp'])],
   ['caesium.lossless',  'caesiumLossless',  () => false, bool],
+  ['caesium.maxKb',     'caesiumMaxKb',     () => 0, int(0, 102400)],
   ['caesium.keepMeta',  'caesiumKeepMeta',  () => false, bool],
 
   // Defaults are the real defaults — not the stored value read back, which is

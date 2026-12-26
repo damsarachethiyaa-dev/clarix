@@ -8,6 +8,9 @@ Clarix upscales images up to 4x with [upscayl-ncnn](https://github.com/upscayl/u
 
 - Whole folders or single images, with drag and drop
 - Upscale + compress, upscale only, or compress only
+- Try the settings on one image before running the batch
+- Model, scale, format, quality and a per-file size limit on the main screen
+- Paste a screenshot with Ctrl+V
 - GPU accelerated (Vulkan: NVIDIA, AMD, Intel)
 - Live progress with pause, resume and cancel
 - Never overwrites a file it did not create

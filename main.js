@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, dialog, shell, Notification, screen, powerSaveBlocker, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Notification, screen, powerSaveBlocker, nativeImage, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -11,6 +11,7 @@ const setup = require('./src/main/setup');
 const gpu = require('./src/main/gpu');
 const updater = require('./src/main/updater');
 const pipeline = require('./src/main/pipeline');
+const preview = require('./src/main/preview');
 const { collectInputs } = require('./src/main/scan');
 const guard = require('./src/main/guard');
 const space = require('./src/main/space');
@@ -248,7 +249,27 @@ function setTaskbarProgress(fraction, mode = 'normal') {
   mainWindow.setProgressBar(fraction, { mode });
 }
 
+ipcMain.handle('preview-image', (_, args) => (pipeline.isRunning()
+  ? { success: false, error: 'Wait for the current run to finish.' }
+  : preview.previewImage(args || {})));
+
+// A screenshot on the clipboard has no file behind it, so it is saved as one.
+ipcMain.handle('paste-image', async () => {
+  const items = await clipboard.read();
+  const item = items.find(i => i.types.includes('image/png'));
+  if (!item) return null;
+  const blob = /** @type {Blob} */ (await item.getType('image/png'));
+  const data = Buffer.from(await blob.arrayBuffer());
+  const dir = path.join(app.getPath('userData'), 'pasted');
+  paths.ensureDir(dir);
+  const stamp = new Date().toISOString().slice(0, 19).replace('T', ' ').replace(/:/g, '-');
+  const file = path.join(dir, `Pasted ${stamp}.png`);
+  fs.writeFileSync(file, data);
+  return file;
+});
+
 ipcMain.handle('start-pipeline', async (_, { queue, inputFolder, settings }) => {
+  if (preview.isRunning()) return { success: false, error: 'A preview is still being made. Try again in a moment.' };
   const folders = Array.isArray(queue) && queue.length ? queue : (inputFolder ? [inputFolder] : []);
   const mode = settings?.pipelineMode || 'both';
   // Long batches shouldn't stop because the PC went to sleep.

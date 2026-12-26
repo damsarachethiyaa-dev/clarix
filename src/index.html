@@ -189,7 +189,7 @@
             <input type="range" id="stage-range" class="hidden" min="0" max="100" value="50" aria-label="Before and after divider"/>
             <span class="stage-tag left hidden" id="stage-tag-before">Before</span>
             <span class="stage-tag right hidden" id="stage-tag-after">After</span>
-            <figcaption><span id="stage-name"></span><span id="stage-size"></span><button class="btn btn-ghost btn-sm hidden" id="stage-open">Zoom and compare</button></figcaption>
+            <figcaption><span id="stage-name"></span><span id="stage-size"></span><button class="btn btn-ghost btn-sm" id="stage-try">Try on this image</button><button class="btn btn-ghost btn-sm hidden" id="stage-open">Zoom and compare</button></figcaption>
           </figure>
 
         <div class="card mb-12 hidden" id="progress-card">
@@ -261,12 +261,13 @@
             <button class="seg-btn" data-mode="upscale">Upscale</button>
             <button class="seg-btn" data-mode="compress">Compress</button>
           </div>
-          <button class="spec" id="spec" title="Change in Settings">
-            <span class="spec-row" data-spec="size"><span>Size</span><b id="spec-size"></b></span>
-            <span class="spec-row" data-spec="model"><span>Model</span><b id="spec-model"></b></span>
-            <span class="spec-row" data-spec="format"><span>Format</span><b id="spec-format"></b></span>
-            <span class="spec-row" data-spec="quality"><span>Quality</span><b id="spec-quality"></b></span>
-          </button>
+          <div class="spec" id="spec">
+            <div class="run-field" data-spec="model"><span class="run-label">Model</span><select class="ctrl-select" id="run-model"><option value="upscayl-standard-4x">Upscayl Standard 4x</option></select><small class="run-note" id="run-model-note"></small></div>
+            <div class="run-field" data-spec="size"><span class="run-label">Size</span><select class="ctrl-select" id="run-scale"><option value="2">2×</option><option value="4">4×</option></select></div>
+            <div class="run-field" data-spec="format"><span class="run-label">Upscale format</span><select class="ctrl-select" id="run-format"><option value="png">PNG</option><option value="jpg">JPEG</option><option value="webp">WebP</option></select></div>
+            <div class="run-field" data-spec="quality"><span class="run-label">Quality</span><div class="run-range"><input type="range" class="ctrl-range" id="run-quality" min="1" max="100" aria-label="Quality"/><b id="run-quality-val"></b></div></div>
+            <div class="run-field" data-spec="limit"><span class="run-label">Keep each file under</span><select class="ctrl-select" id="run-limit"><option value="0">No limit</option><option value="100">100 KB</option><option value="250">250 KB</option><option value="500">500 KB</option><option value="1000">1 MB</option><option value="2000">2 MB</option></select></div>
+          </div>
         <!-- Run controls -->
         <div class="run-dock" id="run-dock" data-state="empty">
           <div class="run-dock-panel">
@@ -379,6 +380,7 @@
               <div class="settings-section-title">Compression</div>
               <div class="set-row"><div><div class="set-label">Quality</div><div class="set-desc">Higher keeps more detail</div></div><div class="slider-group"><input type="range" class="ctrl-range" id="set-caesium-quality" min="1" max="100" value="82"/><span class="range-val" id="set-caesium-quality-val">82</span></div></div>
               <div class="set-row"><div><div class="set-label">Format</div><div class="set-desc">Format after compression</div></div><select class="ctrl-select" id="set-caesium-format"><option value="same">Keep Original</option><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option></select></div>
+              <div class="set-row"><div><div class="set-label">Size limit</div><div class="set-desc">Lowers quality until each file fits</div></div><select class="ctrl-select" id="set-caesium-max"><option value="0">No limit</option><option value="100">100 KB</option><option value="250">250 KB</option><option value="500">500 KB</option><option value="1000">1 MB</option><option value="2000">2 MB</option></select></div>
               <div class="set-row"><div><div class="set-label">Lossless</div><div class="set-desc">No quality loss — ignores slider</div></div><label class="toggle"><input type="checkbox" id="set-caesium-lossless"/><span class="toggle-track"></span></label></div>
               <div class="set-row"><div><div class="set-label">Keep metadata</div><div class="set-desc">Preserve EXIF and IPTC</div></div><label class="toggle"><input type="checkbox" id="set-caesium-meta"/><span class="toggle-track"></span></label></div>
             </div>
@@ -444,6 +446,7 @@
           <table class="stack-table">
             <tr><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td><td>Add a folder to the queue</td><td></td></tr>
             <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd></td><td>Add individual images</td><td></td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Paste an image or files</td><td></td></tr>
             <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Start the pipeline</td><td></td></tr>
             <tr><td><kbd>Ctrl</kbd> + <kbd>1</kbd> … <kbd>3</kbd></td><td>Switch between pages</td><td></td></tr>
             <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Compare view: previous / next result</td><td></td></tr>

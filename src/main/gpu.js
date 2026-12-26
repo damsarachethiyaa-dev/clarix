@@ -133,4 +133,9 @@ async function resolveDedicatedGpuId() {
   return null;
 }
 
-module.exports = { listGpus, resolveDedicatedGpuId };
+// A chosen card wins; "auto" means the dedicated one.
+async function resolveGpuId(choice) {
+  return choice && choice !== 'auto' ? String(choice) : resolveDedicatedGpuId();
+}
+
+module.exports = { listGpus, resolveDedicatedGpuId, resolveGpuId };

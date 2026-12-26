@@ -871,16 +871,13 @@ function fadeIn(el, ms = 450, y = 0) {
 let stageSelected = '';
 
 function wireStage() {
-  const size = () => {
-    const a = $('stage-after'), b = $('stage-before');
-    const dim = (img) => (img.naturalWidth ? `${numFmt(img.naturalWidth)} × ${numFmt(img.naturalHeight)}` : '');
-    const from = b.classList.contains('hidden') ? '' : dim(b), to = dim(a);
-    $('stage-size').textContent = from && from !== to ? `${from} → ${to}` : to;
-  };
+  const size = () => updateStageSize();
   $('stage-after').addEventListener('load', size);
   $('stage-before').addEventListener('load', size);
   $('stage-range').addEventListener('input', (e) => setStagePos(Number(e.target.value)));
-  $('spec').addEventListener('click', () => navigateTo('settings'));
+  wireRunControls();
+  $('stage-try').addEventListener('click', tryCurrent);
+  document.addEventListener('paste', onPaste);
   $('stage-open').addEventListener('click', () => {
     const made = resultFor(stageSelected);
     if (made) openCompare(stageSelected, made, stageSelected.split(/[\\/]/).pop(), made === resultEntry(stageSelected).upscaled ? 'Upscaled' : 'Compressed');
@@ -895,10 +892,92 @@ function setStagePos(p) {
 const resultEntry = (original) => lastResults.find(r => r.original === original) || {};
 const resultFor = (original) => resultEntry(original).upscaled || resultEntry(original).compressed || '';
 
+// ── Preview one image ──
+const PREVIEW_KEYS = ['upscaylModel', 'upscaylScale', 'upscaylFormat', 'upscaylTta', 'upscaylTileSize', 'upscaylGpu', 'modelsPath', 'pipelineMode',
+  'caesiumQuality', 'caesiumFormat', 'caesiumLossless', 'caesiumKeepMeta', 'caesiumMaxKb'];
+const previews = new Map();
+let previewBusy = false;
+
+function clearPreviews() {
+  if (!previews.size) return;
+  previews.clear();
+  if (stageSelected) showOnStage(stageSelected);
+}
+
+async function tryCurrent() {
+  if (previewBusy || pipelineRunning || !stageSelected) return;
+  const file = stageSelected;
+  const button = $('stage-try');
+  previewBusy = true;
+  button.textContent = 'Working…';
+  button.disabled = $('btn-start').disabled = true;
+  const res = await window.clarix.previewImage({ file, settings: { ...settings, pipelineMode } })
+    .catch((e) => ({ success: false, error: e.message }));
+  previewBusy = false;
+  button.textContent = 'Try on this image';
+  button.disabled = false;
+  $('btn-start').disabled = !scannedImages.length;
+  if (!res.success) { toast(res.error, 'error', 6000); return; }
+  previews.set(file, res);
+  if (stageSelected === file) showOnStage(file);
+}
+
+function updateStageSize() {
+  const a = $('stage-after'), b = $('stage-before');
+  const dim = (w, h) => (w ? `${numFmt(w)} × ${numFmt(h)}` : '');
+  const after = dim(a.naturalWidth, a.naturalHeight);
+  const preview = previews.get(stageSelected);
+  let text = after;
+  if (!b.classList.contains('hidden')) {
+    const before = dim(b.naturalWidth, b.naturalHeight);
+    if (before && before !== after) text = `${before} → ${after}`;
+    if (preview) text += ` · ${byteFmt(preview.originalSize)} → ${byteFmt(preview.size)}`;
+  } else if (after && pipelineMode !== 'compress') {
+    // What the run will make of it.
+    const n = Number(settings.upscaylScale || 4);
+    text = `${after}, becomes ${dim(a.naturalWidth * n, a.naturalHeight * n)}`;
+  }
+  $('stage-size').textContent = text;
+}
+
+// ── Run settings on the main screen ──
+const MODEL_NOTES = {
+  'upscayl-standard-4x': 'Good for most photos',
+  'upscayl-lite-4x': 'About twice as fast, a little softer',
+  'ultrasharp-4x': 'Crisp edges and fine detail',
+  'remacri-4x': 'Natural texture, gentle sharpening',
+  'ultramix-balanced-4x': 'Between sharp and natural',
+  'digital-art-4x': 'Drawings, anime and illustrations',
+  'high-fidelity-4x': 'Stays close to the original',
+};
+// Each control here drives the matching one in Settings, which does the saving.
+const RUN_CONTROLS = { 'run-model': 'set-upscayl-model', 'run-scale': 'set-upscayl-scale', 'run-format': 'set-upscayl-format', 'run-limit': 'set-caesium-max', 'run-quality': 'set-caesium-quality' };
+
+function wireRunControls() {
+  for (const [mine, theirs] of Object.entries(RUN_CONTROLS)) {
+    $(mine).addEventListener('change', () => {
+      $(theirs).value = $(mine).value;
+      $(theirs)._pfSync?.();
+      if (theirs === 'set-caesium-quality') $('set-caesium-quality-val').textContent = $(mine).value;
+      commitField(SETTING_FIELDS.find(f => f.id === theirs));
+    });
+  }
+  $('run-quality').addEventListener('input', () => { $('run-quality-val').textContent = $('run-quality').value; });
+}
+
+async function onPaste(e) {
+  if (e.target.closest?.('input, textarea')) return;
+  const files = [...(e.clipboardData?.files || [])].map(f => window.clarix.getPathForFile(f)).filter(Boolean);
+  if (files.length) { addPaths(files, true); return; }
+  const saved = await window.clarix.pasteImage();
+  if (saved) { addPaths([saved], true); toast('Pasted image added', 'success'); }
+}
+
 function showOnStage(original) {
   const changed = stageSelected !== original;
   stageSelected = original;
-  const made = resultFor(original);
+  const preview = previews.get(original);
+  const made = preview ? preview.path : resultFor(original);
   const compare = !!made && made !== original;
   $('stage-after').src = fileUrl(compare ? made : original);
   if (compare) $('stage-before').src = fileUrl(original);
@@ -909,6 +988,9 @@ function showOnStage(original) {
   $('stage-range').value = 50;
   setStagePos(50);
   $('stage-name').textContent = original.split(/[\\/]/).pop();
+  $('stage-tag-after').textContent = preview ? 'Preview' : 'After';
+  $('stage-open').classList.toggle('hidden', !compare || !!preview);
+  updateStageSize();
   for (const b of $('strip').children) b.classList.toggle('active', b.dataset.path === original);
 }
 
@@ -944,13 +1026,23 @@ function renderStage() {
 // What the next run will use, in the right-hand column.
 function renderSpec() {
   const up = pipelineMode !== 'compress', down = pipelineMode !== 'upscale';
-  for (const [name, on] of [['size', up], ['model', up], ['format', up], ['quality', down]]) {
+  const lossless = !!settings.caesiumLossless, limit = Number(settings.caesiumMaxKb) || 0;
+  for (const [name, on] of [['model', up], ['size', up], ['format', up], ['quality', down], ['limit', down && !lossless]]) {
     document.querySelector(`[data-spec="${name}"]`).classList.toggle('hidden', !on);
   }
-  $('spec-size').textContent = `${settings.upscaylScale || 4}×`;
-  $('spec-model').textContent = modelLabel();
-  $('spec-format').textContent = String(settings.upscaylFormat || 'png').toUpperCase();
-  $('spec-quality').textContent = settings.caesiumLossless ? 'Lossless' : String(settings.caesiumQuality ?? 82);
+  for (const [mine, theirs] of Object.entries(RUN_CONTROLS)) {
+    const to = $(mine), from = $(theirs);
+    if (to.tagName === 'SELECT') {
+      // The narrow column has no room for "(Recommended)" and the like; the line under it says more.
+      to.replaceChildren(...[...from.options].map(o => new Option(o.textContent.replace(/\s*\([^)]*\)\s*$/, ''), o.value)));
+    }
+    to.value = from.value;
+    to._pfSync?.();
+  }
+  $('run-model-note').textContent = MODEL_NOTES[$('run-model').value] || '';
+  $('run-quality').disabled = lossless || limit > 0;
+  $('run-quality-val').textContent = lossless ? 'Lossless' : limit > 0 ? 'Set by limit' : $('run-quality').value;
+  updateStageSize();
 }
 
 // ─── Run dock ───────────────────────────────────────────────────────────────
@@ -977,10 +1069,8 @@ function modelLabel() {
 
 function runSummary() {
   const parts = [MODE_LABELS[pipelineMode] || MODE_LABELS.both];
-  if (pipelineMode !== 'compress') parts.push(`${modelLabel()} · ${settings.upscaylScale || 4}× ${String(settings.upscaylFormat || 'png').toUpperCase()}`);
-  if (pipelineMode !== 'upscale') parts.push(settings.caesiumLossless ? 'Lossless' : `Quality ${settings.caesiumQuality ?? 82}`);
-  parts.push(outputMode === 'keep' ? 'Keeps previous results' : 'Replaces previous results');
-  return parts.join(' · ');
+  if (pipelineMode !== 'compress') parts.push(`${modelLabel()}, ${settings.upscaylScale || 4}×`);
+  return parts.join(', ');
 }
 
 function setDock(state, { title, meta = '', sub = '', subHtml = null, progress = null } = {}) {
@@ -1022,10 +1112,9 @@ function refreshIdleDock(force = false) {
   setDock('ready', {
     title: `${numFmt(n)} image${n !== 1 ? 's' : ''} ready`,
     meta: byteFmt(size),
-    subHtml: `${escapeHtml(runSummary())} · <button class="dock-link" id="dock-change">Change</button>`,
+    sub: outputMode === 'keep' ? 'Earlier results are kept' : 'Replaces the previous results',
     progress: 0,
   });
-  $('dock-change').onclick = () => navigateTo('settings');
 }
 
 function updateRunDock(data) {
@@ -1724,6 +1813,7 @@ const SETTING_FIELDS = [
   { id: 'set-upscayl-gpu',      key: 'upscaylGpu',       type: 'select' },
   { id: 'set-upscayl-tile',     key: 'upscaylTileSize',  type: 'text', validate: validateTile },
   { id: 'set-upscayl-tta',      key: 'upscaylTta',       type: 'check' },
+  { id: 'set-caesium-max',      key: 'caesiumMaxKb',       type: 'select' },
   { id: 'set-caesium-quality',  key: 'caesiumQuality',   type: 'range' },
   { id: 'set-caesium-format',   key: 'caesiumFormat',    type: 'select' },
   { id: 'set-caesium-lossless', key: 'caesiumLossless',  type: 'check' },
@@ -1815,6 +1905,8 @@ async function saveSetting(key, value) {
 }
 
 async function afterSettingChange(key) {
+  // A preview made with the old settings would now be misleading.
+  if (PREVIEW_KEYS.includes(key)) clearPreviews();
   const field = SETTING_FIELDS.find(f => f.key === key);
   // A cleared path snaps back to the default it now resolves to.
   if (field && field.type === 'path') $(field.id).value = settings[key] || '';
@@ -1908,6 +2000,7 @@ function populateSettingsForm() {
   $('set-upscayl-format').value = settings.upscaylFormat || 'png';
   $('set-upscayl-tile').value = settings.upscaylTileSize || '0';
   $('set-upscayl-tta').checked = !!settings.upscaylTta;
+  $('set-caesium-max').value = String(settings.caesiumMaxKb || 0);
   $('set-caesium-quality').value = settings.caesiumQuality !== undefined ? settings.caesiumQuality : 82;
   $('set-caesium-quality-val').textContent = $('set-caesium-quality').value;
   $('set-caesium-format').value = settings.caesiumFormat || 'same';
